@@ -1,7 +1,7 @@
 import { VERSAO_PACOTE, ehConfigSincronizada, mesclarPacotes, validarPacote, type Pacote } from '../domain/sync.ts';
 import { normalizarGasto, normalizarModelo, normalizarNovelo, normalizarProjeto } from '../domain/migracao.ts';
 import { db, novoId } from './db.ts';
-import { ErroGitHub, baixarFoto, enviarFoto, gravarRemoto, lerRemoto, type ConexaoGitHub } from './github.ts';
+import { ErroGitHub, baixarFoto, enviarFoto, gravarRemoto, lerRemoto, testarConexao, type ConexaoGitHub } from './github.ts';
 import { lerConfig, salvarConfig, apagarConfig } from './repo.ts';
 import type { Gasto, Modelo, Novelo, Projeto, Sessao } from './types.ts';
 
@@ -9,6 +9,8 @@ type PacoteApp = Pacote<Projeto, Sessao, Novelo, Gasto, Modelo>;
 
 export const CHAVES_SYNC = {
   conexao: 'sync.conexao',
+  /** Repositório onde estão as fotos marcadas como enviadas neste aparelho. Fica só no aparelho. */
+  repoDasFotos: 'sync.repoDasFotos',
   ultimoEm: 'sync.ultimoEm',
   erro: 'sync.erro',
   backupEm: 'backup.ultimoEm'
@@ -91,6 +93,7 @@ async function executar(tentativa = 1): Promise<ResultadoSync> {
   const conexao = await lerConexao();
   if (!conexao) return { ok: 'sem-conexao' };
   try {
+    if (!(await lerConfig<string | null>(CHAVES_SYNC.repoDasFotos, null))) await salvarConfig(CHAVES_SYNC.repoDasFotos, conexao.repo);
     await enviarFotosPendentes(conexao);
     const { pacote: remoto, sha } = await lerRemoto(conexao);
     const m = await mesclarComLocal(remoto as PacoteApp | null);
@@ -142,6 +145,49 @@ export async function limparFotosOrfas(agora = Date.now()): Promise<number> {
   const orfas = (await db.fotos.toArray()).filter((f) => !emUso.has(f.id) && (f.enviada || (!citadas.has(f.id) && agora - f.criadoEm > DIA)));
   await db.fotos.bulkDelete(orfas.map((f) => f.id));
   return orfas.length;
+}
+
+/**
+ * Ao conectar num repositório diferente do anterior, as fotos deste aparelho voltam a ser enviadas,
+ * porque o repositório novo ainda não tem nenhuma.
+ */
+export async function prepararFotosParaRepo(repo: string): Promise<number> {
+  const anterior = await lerConfig<string | null>(CHAVES_SYNC.repoDasFotos, null);
+  await salvarConfig(CHAVES_SYNC.repoDasFotos, repo);
+  if (anterior?.toLowerCase() === repo.toLowerCase()) return 0;
+  return db.fotos.toCollection().modify({ enviada: false });
+}
+
+/** Traz para este aparelho todas as fotos em uso que ainda só estão no GitHub (antes de trocar de repositório). */
+export async function baixarTodasAsFotos(aoAvancar?: (feitas: number, total: number) => void): Promise<{ total: number; baixadas: number; faltaram: number }> {
+  const conexao = await lerConexao();
+  if (!conexao) throw new Error('Conecte a sincronização primeiro.');
+  const emUso = [...(await fotosEmUso())];
+  const locais = new Set(await db.fotos.toCollection().primaryKeys());
+  const pendentes = emUso.filter((id) => !locais.has(id));
+  let baixadas = 0;
+  let faltaram = 0;
+  aoAvancar?.(0, pendentes.length);
+  for (const [i, id] of pendentes.entries()) {
+    try {
+      const blob = await baixarFoto(conexao, id);
+      if (blob) {
+        await db.fotos.put({ id, blob, criadoEm: Date.now(), enviada: true });
+        baixadas++;
+      } else faltaram++;
+    } catch (e) {
+      if (e instanceof ErroGitHub && e.status === 0) throw e;
+      faltaram++;
+    }
+    aoAvancar?.(i + 1, pendentes.length);
+  }
+  return { total: emUso.length, baixadas, faltaram };
+}
+
+export async function tamanhoDoRepo(): Promise<number | null> {
+  const conexao = await lerConexao();
+  if (!conexao) return null;
+  return (await testarConexao(conexao)).tamanhoKb;
 }
 
 export async function guardarFoto(blob: Blob): Promise<string> {

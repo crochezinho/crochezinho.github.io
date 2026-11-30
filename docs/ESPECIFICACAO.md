@@ -221,6 +221,11 @@ Abrir o cálculo de um projeto sempre mostra o Preço. O que foi digitado em Sho
 - Token, rascunhos da calculadora e preferências de tela **ficam só no aparelho**.
 - Conflito (outro aparelho gravou no meio): relê, mescla e tenta de novo (até 3 vezes).
 - Acima de 1 MB a API Contents não manda o arquivo: o app lê pelo blob (`/git/blobs/<sha>`, até 100 MB).
+- **Limites do GitHub e troca de repositório** (folha recolhida no cartão da sincronização): mostra o tamanho do
+  repositório (de 1 GB recomendado), o que fazer com token vencido e o passo a passo para começar um repositório
+  novo. Botão "Baixar todas as fotos" traz para o aparelho as fotos em uso que só estavam no GitHub.
+  Ao conectar num repositório diferente do anterior (`sync.repoDasFotos`, só no aparelho), todas as fotos locais
+  voltam a ser enviadas.
 - Fotos que nenhum projeto/novelo usa saem do aparelho (só do aparelho; no GitHub ficam): depois de sincronizar e ao
   abrir o app. As nunca enviadas esperam 1 dia, e as de um item excluído (que ainda pode voltar) ficam.
 

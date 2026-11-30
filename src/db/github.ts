@@ -57,12 +57,12 @@ async function chamar(c: ConexaoGitHub, caminho: string, init: RequestInit = {})
   return resp;
 }
 
-export async function testarConexao(c: ConexaoGitHub): Promise<{ privado: boolean }> {
+export async function testarConexao(c: ConexaoGitHub): Promise<{ privado: boolean; tamanhoKb: number }> {
   const resp = await chamar(c, '');
   if (resp.status === 404) throw new ErroGitHub('Repositório não encontrado, ou o token não tem acesso a ele.', 404);
   if (!resp.ok) throw new ErroGitHub(`O GitHub respondeu com erro ${resp.status}.`, resp.status);
-  const dados = (await resp.json()) as { private?: boolean };
-  return { privado: !!dados.private };
+  const dados = (await resp.json()) as { private?: boolean; size?: number };
+  return { privado: !!dados.private, tamanhoKb: Math.max(0, Number(dados.size) || 0) };
 }
 
 export async function lerRemoto(c: ConexaoGitHub): Promise<{ pacote: Pacote | null; sha: string | null }> {

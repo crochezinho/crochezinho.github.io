@@ -158,3 +158,27 @@
   margin: -4px 0 10px;
   font-size: 13px;
 }
+
+.limites-github {
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+.limites-github h3 {
+  margin: 14px 0 4px;
+  font: 800 14px var(--fonte-texto);
+  color: var(--texto);
+}
+.limites-github p {
+  margin: 0;
+  line-height: 1.45;
+}
+.limites-github .limite-tamanho {
+  margin-top: 10px;
+}
+.limites-github .perto-do-limite {
+  color: #9a3f2c;
+}
+.limites-github .botao {
+  margin-top: 12px;
+  gap: 8px;
+}

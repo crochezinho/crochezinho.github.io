@@ -22,7 +22,7 @@ import {
   salvarPesoEmbalagem
 } from '../../db/repo.ts';
 import { Interruptor } from '../../components/Interruptor.tsx';
-import { CHAVES_SYNC, exportarBackup, importarBackup, lerConexao, salvarConexao, sincronizar } from '../../db/sync.ts';
+import { CHAVES_SYNC, baixarTodasAsFotos, exportarBackup, importarBackup, lerConexao, prepararFotosParaRepo, salvarConexao, sincronizar, tamanhoDoRepo } from '../../db/sync.ts';
 
 const LINK_TOKEN = 'https://github.com/settings/personal-access-tokens/new';
 
@@ -197,6 +197,7 @@ function Conectar() {
         return;
       }
       await salvarConexao(conexao);
+      await prepararFotosParaRepo(r);
       const res = await sincronizar();
       toast(res.ok === true ? 'Conectado e sincronizado' : 'Conectado, mas a sincronização falhou');
     } catch (err) {
@@ -262,6 +263,7 @@ function Conectado({ repo, ultimo, erro }: { repo: string; ultimo: number | null
         </div>
       </div>
       <p class="texto-config">Sincroniza sozinho ao abrir e ao sair do app.</p>
+      <LimitesDoGitHub />
       <div class="ajuste-botoes">
         <button
           class="botao"
@@ -277,6 +279,85 @@ function Conectado({ repo, ultimo, erro }: { repo: string; ultimo: number | null
         </button>
       </div>
     </div>
+  );
+}
+
+const LIMITE_RECOMENDADO_KB = 1024 * 1024;
+
+function tamanho(kb: number): string {
+  if (kb >= 1024 * 1024) return `${(kb / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB`;
+  if (kb >= 1024) return `${Math.round(kb / 1024)} MB`;
+  return `${kb} KB`;
+}
+
+/** Token vencido, repositório grande demais e como levar tudo para um repositório novo. */
+function LimitesDoGitHub() {
+  const [aberto, setAberto] = useState(false);
+  const [kb, setKb] = useState<number | null | 'erro'>(null);
+  const [baixando, setBaixando] = useState<{ feitas: number; total: number } | null>(null);
+
+  useEffect(() => {
+    if (!aberto || kb !== null) return;
+    tamanhoDoRepo()
+      .then((t) => setKb(t ?? 'erro'))
+      .catch(() => setKb('erro'));
+  }, [aberto, kb]);
+
+  const baixar = async () => {
+    setBaixando({ feitas: 0, total: 0 });
+    try {
+      const r = await baixarTodasAsFotos((feitas, total) => setBaixando({ feitas, total }));
+      if (r.faltaram > 0) toast(`${r.faltaram === 1 ? '1 foto não foi encontrada' : `${r.faltaram} fotos não foram encontradas`} no GitHub. As outras já estão neste aparelho.`);
+      else toast(r.total === 0 ? 'Não há fotos para baixar' : 'Todas as fotos estão neste aparelho');
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBaixando(null);
+    }
+  };
+
+  const perto = typeof kb === 'number' && kb >= LIMITE_RECOMENDADO_KB * 0.7;
+
+  return (
+    <details class="passos limites-github" onToggle={(e) => setAberto((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>Limites do GitHub e troca de repositório</summary>
+
+      <p class="limite-tamanho">
+        Tamanho do repositório:{' '}
+        <strong class={perto ? 'perto-do-limite' : ''}>
+          {kb === null ? 'consultando…' : kb === 'erro' ? 'não deu para consultar agora' : `${tamanho(kb)} de 1 GB`}
+        </strong>
+      </p>
+
+      <h3>Token vencido</h3>
+      <p>
+        O token tem data de validade. Quando aparecer "Token inválido ou expirado", gere outro no GitHub, toque em Desconectar e conecte de novo com o
+        mesmo repositório. Nada se perde.
+      </p>
+
+      <h3>Repositório grande demais</h3>
+      <p>
+        Cada sincronização guarda uma versão nova no histórico, e as fotos ficam lá para sempre. O GitHub pede que o repositório fique abaixo de 1 GB. Quando
+        chegar perto disso, ou se o GitHub avisar por e-mail, comece outro repositório:
+      </p>
+      <ol>
+        <li>Neste aparelho, baixe todas as fotos (botão abaixo).</li>
+        <li>
+          No GitHub, crie um repositório <strong>privado</strong> novo, por exemplo <strong>crochezinho-data-2</strong>.
+        </li>
+        <li>
+          Crie um token só para ele, com <strong>Contents: Read and write</strong>.
+        </li>
+        <li>Aqui, toque em Desconectar e conecte com o repositório e o token novos. O app envia os dados e todas as fotos.</li>
+        <li>Nos outros aparelhos, desconecte e conecte no repositório novo.</li>
+        <li>Quando tudo estiver certo, arquive ou apague o repositório antigo no GitHub.</li>
+      </ol>
+
+      <button type="button" class="botao largo" disabled={!!baixando} onClick={() => void baixar()}>
+        <Icone nome="baixar" tamanho={18} />
+        {baixando ? (baixando.total ? `Baixando ${baixando.feitas} de ${baixando.total}…` : 'Conferindo as fotos…') : 'Baixar todas as fotos'}
+      </button>
+    </details>
   );
 }
 
