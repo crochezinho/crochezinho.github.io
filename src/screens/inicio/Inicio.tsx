@@ -1,3 +1,4 @@
+import { BotaoMenu } from '../../components/BotaoMenu.tsx';
 import { useDadosCrono, projetoDaVez } from '../../app/dados.ts';
 import { Capa } from '../../components/Capa.tsx';
 import { diaMes, haQuanto } from '../../app/datas.ts';
@@ -15,7 +16,9 @@ import { naFila, paraEstaSemana } from '../../domain/encomendas.ts';
 import { divisaoDe, entreguesNoMes, useBaseFinanceira } from '../../app/financeiro.ts';
 import { mesDe, nomeDoMes, somar } from '../../domain/financeiro.ts';
 import { brl } from '../../domain/preco.ts';
-import type { Projeto, Sessao } from '../../db/types.ts';
+import type { Gasto, Projeto, Sessao } from '../../db/types.ts';
+import { listarGastos } from '../../db/negocio.ts';
+import { gastosDoMes, somaGastos } from '../../domain/gastos.ts';
 import type { BaseFinanceira } from '../../db/repo.ts';
 
 export function Inicio() {
@@ -28,6 +31,7 @@ export function Inicio() {
   }));
   const agora = useAgora(!!dados?.aberta);
   const base = useBaseFinanceira();
+  const gastos = useLive(listarGastos);
 
   if (!dados) return null;
   const { projetos, sessoes, aberta, comTempo } = dados;
@@ -87,9 +91,7 @@ export function Inicio() {
           <p class="data">{diaMes(agora)}</p>
           <h1 class="titulo-grande">{nome ? `Oi, ${nome}` : 'Oi!'}</h1>
         </div>
-        <button class="botao-voltar" aria-label="Configurações" onClick={() => ir(href.config)}>
-          <Icone nome="engrenagem" />
-        </button>
+        <BotaoMenu />
       </header>
 
       <Lembrete seguranca={seguranca} temDados={projetos.length > 0} agora={agora} />
@@ -144,7 +146,7 @@ export function Inicio() {
         </section>
       )}
 
-      {base && <CartaoDoMes projetos={projetos} sessoes={sessoes} base={base} agora={agora} />}
+      {base && gastos && <CartaoDoMes projetos={projetos} sessoes={sessoes} base={base} gastos={gastos} agora={agora} />}
 
       {emAndamento.some(foraDaSemana) && (
         <section>
@@ -163,39 +165,41 @@ export function Inicio() {
   );
 }
 
-/** Aparece depois da primeira entrega: quanto separar de ganhos e de material neste mês. */
-function CartaoDoMes({ projetos, sessoes, base, agora }: { projetos: Projeto[]; sessoes: Sessao[]; base: BaseFinanceira; agora: number }) {
-  if (!projetos.some((p) => p.entregueEm)) return null;
+/** Aparece depois da primeira entrega ou do primeiro gasto: ganhos, material e gastos do mês. */
+function CartaoDoMes({ projetos, sessoes, base, gastos, agora }: { projetos: Projeto[]; sessoes: Sessao[]; base: BaseFinanceira; gastos: Gasto[]; agora: number }) {
+  if (!projetos.some((p) => p.entregueEm) && !gastos.length) return null;
   const mes = mesDe(agora);
   const r = somar(
     entreguesNoMes(projetos, mes)
       .map((p) => divisaoDe(p, sessoes, base, agora))
       .filter((d) => d.cobrado > 0)
   );
+  const totalGastos = somaGastos(gastosDoMes(gastos, mes));
   return (
-    <button class="cartao-acao cartao-mes" onClick={() => ir(href.financeiro())}>
-      <span class="cartao-acao-icone">
-        <Icone nome="dinheiro" />
+    <button class="cartao-mes" onClick={() => ir(href.financeiro())}>
+      <span class="cartao-mes-topo">
+        <strong>{maiuscula(nomeDoMes(mes))}</strong>
+        <Icone nome="seta" tamanho={18} />
       </span>
-      <span class="linha-projeto-texto">
-        {r.entregas > 0 ? (
-          <>
-            <strong>Ganhos de {nomeDoMes(mes)}: {brl(r.ganhos)}</strong>
-            <small>
-              {[r.material > 0 && `material ${brl(r.material)}`, r.entregas === 1 ? '1 entrega' : `${r.entregas} entregas`].filter(Boolean).join(' · ')}
-            </small>
-          </>
-        ) : (
-          <>
-            <strong>Financeiro</strong>
-            <small>nenhuma entrega em {nomeDoMes(mes)} ainda</small>
-          </>
-        )}
+      <span class="cartao-mes-numeros">
+        <span>
+          <small>Ganhos</small>
+          <strong>{brl(r.ganhos)}</strong>
+        </span>
+        <span>
+          <small>Material</small>
+          <strong>{brl(r.material)}</strong>
+        </span>
+        <span>
+          <small>Gastos</small>
+          <strong>{brl(totalGastos)}</strong>
+        </span>
       </span>
-      <Icone nome="seta" tamanho={18} />
     </button>
   );
 }
+
+const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const DIAS_SEM_BACKUP = 14;
 

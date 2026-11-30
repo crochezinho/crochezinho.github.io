@@ -1,0 +1,546 @@
+/* Menu "Tudo", financeiro com gastos, catálogo e fotos de referência */
+
+/* ---------- Cabeçalhos com o ⋮ ---------- */
+.cabecalho-lado {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cabecalho-texto {
+  min-width: 0;
+}
+.botao-menu {
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra-cartao);
+}
+.cabecalho-voltar .contador {
+  margin-left: auto;
+}
+.tela-sem-abas .fab {
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+/* ---------- Menu ---------- */
+.menu-tudo-topo {
+  margin-bottom: 8px;
+}
+.menu-secao + .menu-secao {
+  margin-top: 4px;
+}
+.menu-grade {
+  list-style: none;
+  margin: 0;
+  padding: 8px 4px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 4px;
+  border-radius: var(--raio-l);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.menu-item {
+  width: 100%;
+  min-height: 84px;
+  padding: 8px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  border-radius: var(--raio-m);
+  color: var(--texto);
+  font: 700 12px/1.2 var(--fonte-texto);
+  text-align: center;
+}
+.menu-item:active {
+  background: var(--rosa-selecao);
+}
+.menu-icone {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+}
+.tom-rosa .menu-icone {
+  background: var(--rosa-suave);
+  color: var(--rosa-escuro);
+}
+.tom-salvia .menu-icone {
+  background: var(--concluido-bg);
+  color: var(--concluido-fg);
+}
+.tom-mel .menu-icone {
+  background: var(--fazendo-bg);
+  color: var(--fazendo-fg);
+}
+.tom-lavanda .menu-icone {
+  background: #efe6f2;
+  color: #6f4f7d;
+}
+.tom-neutro .menu-icone {
+  background: var(--off-white);
+  color: var(--texto-2);
+}
+
+/* ---------- Início: cartão do mês ---------- */
+.cartao-mes {
+  width: 100%;
+  margin-top: 16px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 12px;
+  border-radius: var(--raio-l);
+  background: var(--fazendo-bg);
+  color: var(--texto);
+  text-align: left;
+}
+.cartao-mes-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--texto-2);
+}
+.cartao-mes-topo strong {
+  font: 600 17px var(--fonte-titulo);
+  color: var(--texto);
+}
+.cartao-mes-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cartao-mes-numeros span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.cartao-mes-numeros small {
+  font-size: 13px;
+  color: var(--texto-2);
+}
+.cartao-mes-numeros strong {
+  font: 600 17px var(--fonte-titulo);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Financeiro ---------- */
+.cartao-recebido,
+.cartao-gastos {
+  margin-bottom: 12px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  border-radius: var(--raio-l);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.recebido-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.recebido-topo span {
+  font-weight: 800;
+}
+.recebido-topo strong {
+  font: 600 30px var(--fonte-titulo);
+  font-variant-numeric: tabular-nums;
+}
+.barra-divisao {
+  height: 12px;
+  display: flex;
+  gap: 3px;
+  border-radius: var(--raio-pill);
+  overflow: hidden;
+}
+.barra-divisao span {
+  border-radius: var(--raio-pill);
+}
+.parte-ganhos {
+  background: var(--rosa);
+}
+.parte-material {
+  background: var(--salvia);
+}
+.parte-lucro {
+  background: var(--mel);
+}
+.recebido-partes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px;
+}
+.recebido-partes > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.recebido-partes .legenda {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--texto-2);
+}
+.recebido-partes .legenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.recebido-partes strong {
+  font: 600 22px var(--fonte-titulo);
+  font-variant-numeric: tabular-nums;
+}
+.recebido-partes small {
+  font-size: 13px;
+  color: var(--texto-apagado);
+}
+.faixa-faltou,
+.faixa-lucro {
+  margin: 0;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: var(--raio-s);
+  font-size: 14px;
+  font-weight: 700;
+}
+.faixa-faltou {
+  background: #fbe4dd;
+  color: #9a3f2c;
+}
+.faixa-lucro {
+  background: var(--concluido-bg);
+  color: var(--concluido-fg);
+}
+.linha-venda .faixa-faltou,
+.linha-venda .faixa-lucro {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.linha-botao {
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  border-top: 1px solid var(--divisoria);
+}
+.linha-total.positivo .linha-campo-texto strong,
+.linha-total.positivo .linha-valor {
+  color: var(--concluido-fg);
+}
+.cartao-receber {
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: var(--raio-l);
+  background: var(--fazendo-bg);
+  color: var(--texto);
+  text-align: left;
+}
+.cartao-receber small {
+  color: var(--fazendo-fg);
+}
+.financeiro-abas {
+  margin: 18px 0 16px;
+}
+.linha-venda-partes .abaixo dd,
+.linha-campo.abaixo .linha-valor {
+  color: #9a3f2c;
+}
+.linha-campo.acima .linha-valor {
+  color: var(--concluido-fg);
+}
+
+.gastos-categorias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.gastos-categorias li {
+  display: grid;
+  gap: 6px;
+}
+.gastos-cat-linha {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.gastos-cat-barra {
+  height: 8px;
+  display: flex;
+  border-radius: var(--raio-pill);
+  background: var(--divisoria);
+  overflow: hidden;
+}
+.gastos-cat-barra span {
+  border-radius: var(--raio-pill);
+}
+.gastos-cat-barra .cat-fios {
+  background: var(--salvia);
+}
+.gastos-cat-barra .cat-embalagem {
+  background: var(--mel);
+}
+.gastos-cat-barra .cat-envio {
+  background: var(--lavanda);
+}
+.gastos-cat-barra .cat-ferramentas {
+  background: var(--rosa);
+}
+.gastos-cat-barra .cat-outros {
+  background: var(--icone-apagado);
+}
+.lista-gastos {
+  list-style: none;
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: var(--raio-l);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.lista-gastos li + li {
+  border-top: 1px solid var(--divisoria);
+}
+.linha-gasto {
+  width: 100%;
+  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  color: var(--texto);
+}
+.icone-categoria {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+}
+.icone-categoria.cat-fios {
+  background: var(--concluido-bg);
+  color: var(--concluido-fg);
+}
+.icone-categoria.cat-embalagem {
+  background: var(--fazendo-bg);
+  color: var(--fazendo-fg);
+}
+.icone-categoria.cat-envio {
+  background: #efe6f2;
+  color: #6f4f7d;
+}
+.icone-categoria.cat-ferramentas {
+  background: var(--rosa-suave);
+  color: var(--rosa-escuro);
+}
+.icone-categoria.cat-outros {
+  background: var(--off-white);
+  color: var(--texto-2);
+}
+.form-gasto .chips {
+  margin-bottom: 4px;
+}
+.campo-grande .campo {
+  height: 60px;
+  font: 600 26px var(--fonte-titulo);
+}
+.form-gasto .campo-data {
+  margin-top: 10px;
+}
+
+/* ---------- Folha de valor: hora ao vivo ---------- */
+.hora-ao-vivo {
+  margin-top: 10px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  border-radius: var(--raio-m);
+  background: var(--concluido-bg);
+  color: var(--concluido-fg);
+}
+.hora-ao-vivo span {
+  font-weight: 700;
+}
+.hora-ao-vivo strong {
+  font: 600 20px var(--fonte-titulo);
+}
+.hora-ao-vivo small {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+.hora-ao-vivo.abaixo {
+  background: #fbe4dd;
+  color: #9a3f2c;
+}
+
+/* ---------- Projeto: sugerido x combinado ---------- */
+.stat-sugerido strong.preco {
+  color: var(--texto-apagado);
+}
+.linha-preco.sugerido {
+  color: var(--texto-apagado);
+  font-weight: 700;
+}
+.cartao-acao-capa {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+}
+.sobretitulo-pequeno {
+  font: 800 11px/1 var(--fonte-texto);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---------- Fotos de referência ---------- */
+.contador-fotos {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--texto-apagado);
+}
+.grade-fotos-ref {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.foto-ref {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--divisoria) center / cover no-repeat;
+  color: var(--icone-apagado);
+  box-shadow: var(--sombra-cartao);
+}
+.foto-ref.adicionar {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--toggle-off);
+  color: var(--rosa-escuro);
+}
+.foto-ref.carregando {
+  animation: pulsar 1.1s ease-in-out infinite alternate;
+}
+@keyframes pulsar {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.galeria {
+  cursor: default;
+}
+.galeria-barra {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.galeria-seta {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.galeria-seta:disabled {
+  opacity: 0.3;
+}
+.galeria-tirar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--raio-pill);
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffd9cf;
+  font-weight: 700;
+}
+
+/* ---------- Catálogo ---------- */
+.grade-modelos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.cartao-modelo {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--raio-l);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+  overflow: hidden;
+  text-align: left;
+  color: var(--texto);
+}
+.cartao-modelo-capa {
+  display: block;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+}
+.cartao-modelo-texto {
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 3px;
+}
+.cartao-modelo-texto strong {
+  font: 600 16px/1.2 var(--fonte-titulo);
+}
+.cartao-modelo-texto small {
+  font-size: 13px;
+  color: var(--texto-apagado);
+}
+.cartao-modelo-preco {
+  margin-top: 4px;
+  font-weight: 800;
+  color: var(--rosa-escuro);
+  font-variant-numeric: tabular-nums;
+}
+.detalhe-stats.tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.detalhe-stats + .detalhe-stats {
+  margin-top: 12px;
+}
+.chip-status.catalogo {
+  background: #efe6f2;
+  color: #6f4f7d;
+}
+.texto-modelo {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--raio-l);
+  background: var(--superficie);
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+/* "15h 15min" cabe numa linha nos cartões do Início */
+.stat strong {
+  white-space: nowrap;
+  font-size: clamp(16px, 4.6vw, 20px);
+}

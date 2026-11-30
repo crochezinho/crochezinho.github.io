@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { normalizarNovelo, normalizarProjeto } from '../domain/migracao.ts';
-import type { Config, Foto, Novelo, Projeto, Sessao } from './types';
+import type { Config, Foto, Gasto, Modelo, Novelo, Projeto, Sessao } from './types';
 
 export class CrochezinhoDB extends Dexie {
   projetos!: EntityTable<Projeto, 'id'>;
@@ -8,6 +8,8 @@ export class CrochezinhoDB extends Dexie {
   novelos!: EntityTable<Novelo, 'id'>;
   config!: EntityTable<Config, 'chave'>;
   fotos!: EntityTable<Foto, 'id'>;
+  gastos!: EntityTable<Gasto, 'id'>;
+  modelos!: EntityTable<Modelo, 'id'>;
 
   constructor() {
     super('crochezinho');
@@ -52,6 +54,12 @@ export class CrochezinhoDB extends Dexie {
       .upgrade(async (tx) => {
         const novelos = await tx.table('novelos').toArray();
         await tx.table('novelos').bulkPut(novelos.map(normalizarNovelo));
+      });
+    this.version(7)
+      .stores({ gastos: 'id, dia, atualizadoEm', modelos: 'id, atualizadoEm' })
+      .upgrade(async (tx) => {
+        const projetos = await tx.table('projetos').toArray();
+        await tx.table('projetos').bulkPut(projetos.map(normalizarProjeto));
       });
   }
 }

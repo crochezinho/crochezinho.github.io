@@ -16,6 +16,10 @@ import { DicasShopee } from '../screens/vender/DicasShopee.tsx';
 import { Financeiro } from '../screens/financeiro/Financeiro.tsx';
 import { ClienteDetalhe } from '../screens/clientes/ClienteDetalhe.tsx';
 import { Orcamento } from '../screens/orcamento/Orcamento.tsx';
+import { Catalogo } from '../screens/catalogo/Catalogo.tsx';
+import { ModeloDetalhe } from '../screens/catalogo/ModeloDetalhe.tsx';
+import { ModeloForm } from '../screens/catalogo/ModeloForm.tsx';
+import { Menu } from '../screens/menu/Menu.tsx';
 import { AindaCrochetando } from './AindaCrochetando.tsx';
 import { SyncAutomatico } from './SyncAutomatico.tsx';
 import { ABAS, useRota, type Aba } from './router.ts';
@@ -29,18 +33,22 @@ export function App() {
       {rota.nome === 'inicio' && <Inicio />}
       {rota.nome === 'projetos' && <Projetos />}
       {rota.nome === 'projeto' && <ProjetoDetalhe key={rota.id} id={rota.id} />}
-      {rota.nome === 'projetoForm' && <ProjetoForm key={rota.id ?? `novo-${rota.cliente ?? ''}`} id={rota.id} cliente={rota.cliente} />}
+      {rota.nome === 'projetoForm' && <ProjetoForm key={rota.id ?? `novo-${rota.cliente ?? ''}-${rota.modeloId ?? ''}`} id={rota.id} cliente={rota.cliente} modeloId={rota.modeloId} />}
       {rota.nome === 'cliente' && <ClienteDetalhe key={rota.chave} chave={rota.chave} />}
       {rota.nome === 'orcamento' && <Orcamento key={`${rota.projetoId}-${rota.valor}`} projetoId={rota.projetoId} valor={rota.valor} />}
-      {rota.nome === 'novelos' && <Novelos />}
+      {rota.nome === 'novelos' && <Novelos key={rota.escolher ? 'escolher' : 'lista'} escolher={rota.escolher} />}
       {rota.nome === 'novelo' && <NoveloDetalhe key={rota.id} id={rota.id} />}
       {rota.nome === 'combinar' && <CombinarFios ids={rota.ids} />}
       {rota.nome === 'noveloForm' && <NoveloForm key={rota.id ?? 'novo'} id={rota.id} />}
       {rota.nome === 'calcular' && <TelaCalcular projetoIdRota={rota.projetoId} />}
       {rota.nome === 'crono' && <Cronometro key={rota.projetoId ?? ''} projetoId={rota.projetoId} />}
       {rota.nome === 'dicasShopee' && <DicasShopee />}
-      {rota.nome === 'financeiro' && <Financeiro mes={rota.mes} />}
-      {rota.nome === 'config' && <Configuracoes />}
+      {rota.nome === 'financeiro' && <Financeiro mes={rota.mes} aba={rota.aba} novoGasto={rota.novoGasto} />}
+      {rota.nome === 'catalogo' && <Catalogo />}
+      {rota.nome === 'modelo' && <ModeloDetalhe key={rota.id} id={rota.id} />}
+      {rota.nome === 'modeloForm' && <ModeloForm key={`${rota.id ?? 'novo'}-${rota.projetoId ?? ''}`} id={rota.id} projetoId={rota.projetoId} />}
+      {rota.nome === 'menu' && <Menu />}
+      {rota.nome === 'config' && <Configuracoes secao={rota.secao} />}
 
       {(ABAS as readonly string[]).includes(rota.nome) && <BottomNav atual={rota.nome as Aba} />}
       <AindaCrochetando />

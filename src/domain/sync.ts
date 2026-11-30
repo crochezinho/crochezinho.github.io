@@ -1,4 +1,5 @@
-export const VERSAO_PACOTE = 3;
+/** 4: gastos e modelos do catálogo. Um pacote 3 (sem essas listas) continua sendo lido. */
+export const VERSAO_PACOTE = 4;
 
 export const CONFIG_SINCRONIZADA = ['nome', 'valorHoraCentavos', 'margemPct', 'calc.comShopee', 'valorHora.conta', 'orcamento.estilo'];
 
@@ -20,7 +21,7 @@ export interface ConfigItem {
   atualizadoEm?: number;
 }
 
-export interface Pacote<P extends ComData = ComData, S extends ComData = ComData, N extends ComData = ComData> {
+export interface Pacote<P extends ComData = ComData, S extends ComData = ComData, N extends ComData = ComData, G extends ComData = ComData, M extends ComData = ComData> {
   app: 'crochezinho';
   versao: number;
   geradoEm: number;
@@ -28,6 +29,8 @@ export interface Pacote<P extends ComData = ComData, S extends ComData = ComData
   sessoes: S[];
   novelos: N[];
   config: ConfigItem[];
+  gastos?: G[];
+  modelos?: M[];
 }
 
 export interface ResultadoTabela<T> {
@@ -59,23 +62,25 @@ export function mesclarTabela<T>(local: T[], remoto: T[], chave: (x: T) => strin
   return { resultado: [...mapa.values()], paraLocal, remotoMudou };
 }
 
-export interface ResultadoMescla<P extends ComData, S extends ComData, N extends ComData> {
-  pacote: Pacote<P, S, N>;
-  paraLocal: { projetos: P[]; sessoes: S[]; novelos: N[]; config: ConfigItem[] };
+export interface ResultadoMescla<P extends ComData, S extends ComData, N extends ComData, G extends ComData = ComData, M extends ComData = ComData> {
+  pacote: Pacote<P, S, N, G, M>;
+  paraLocal: { projetos: P[]; sessoes: S[]; novelos: N[]; config: ConfigItem[]; gastos: G[]; modelos: M[] };
   remotoMudou: boolean;
 }
 
-export function mesclarPacotes<P extends ComData, S extends ComData, N extends ComData>(
-  local: Pacote<P, S, N>,
-  remoto: Pacote<P, S, N> | null,
+export function mesclarPacotes<P extends ComData, S extends ComData, N extends ComData, G extends ComData = ComData, M extends ComData = ComData>(
+  local: Pacote<P, S, N, G, M>,
+  remoto: Pacote<P, S, N, G, M> | null,
   agora: number
-): ResultadoMescla<P, S, N> {
-  const r = remoto ?? { ...local, projetos: [], sessoes: [], novelos: [], config: [] };
+): ResultadoMescla<P, S, N, G, M> {
+  const r = remoto ?? { ...local, projetos: [], sessoes: [], novelos: [], config: [], gastos: [], modelos: [] };
   const porId = (x: ComData) => x.id;
   const porData = (x: ComData) => x.atualizadoEm ?? 0;
   const projetos = mesclarTabela(local.projetos, r.projetos, porId, porData);
   const sessoes = mesclarTabela(local.sessoes, r.sessoes, porId, porData);
   const novelos = mesclarTabela(local.novelos, r.novelos, porId, porData);
+  const gastos = mesclarTabela(local.gastos ?? [], r.gastos ?? [], porId, porData);
+  const modelos = mesclarTabela(local.modelos ?? [], r.modelos ?? [], porId, porData);
   const config = mesclarTabela(
     local.config.filter((c) => ehConfigSincronizada(c.chave)),
     r.config.filter((c) => ehConfigSincronizada(c.chave)),
@@ -90,10 +95,20 @@ export function mesclarPacotes<P extends ComData, S extends ComData, N extends C
       projetos: projetos.resultado,
       sessoes: sessoes.resultado,
       novelos: novelos.resultado,
-      config: config.resultado
+      config: config.resultado,
+      gastos: gastos.resultado,
+      modelos: modelos.resultado
     },
-    paraLocal: { projetos: projetos.paraLocal, sessoes: sessoes.paraLocal, novelos: novelos.paraLocal, config: config.paraLocal },
-    remotoMudou: !remoto || projetos.remotoMudou || sessoes.remotoMudou || novelos.remotoMudou || config.remotoMudou
+    paraLocal: {
+      projetos: projetos.paraLocal,
+      sessoes: sessoes.paraLocal,
+      novelos: novelos.paraLocal,
+      config: config.paraLocal,
+      gastos: gastos.paraLocal,
+      modelos: modelos.paraLocal
+    },
+    remotoMudou:
+      !remoto || projetos.remotoMudou || sessoes.remotoMudou || novelos.remotoMudou || config.remotoMudou || gastos.remotoMudou || modelos.remotoMudou
   };
 }
 
@@ -104,8 +119,11 @@ export function validarPacote(obj: unknown): Pacote {
   for (const t of ['projetos', 'sessoes', 'novelos', 'config'] as const) {
     if (!Array.isArray(p[t])) throw new Error('Backup incompleto ou corrompido.');
   }
-  for (const t of ['projetos', 'sessoes', 'novelos'] as const) {
-    for (const r of p[t]!) {
+  for (const t of ['gastos', 'modelos'] as const) {
+    if (p[t] !== undefined && !Array.isArray(p[t])) throw new Error('Backup incompleto ou corrompido.');
+  }
+  for (const t of ['projetos', 'sessoes', 'novelos', 'gastos', 'modelos'] as const) {
+    for (const r of p[t] ?? []) {
       if (!r || typeof r.id !== 'string' || typeof r.atualizadoEm !== 'number') throw new Error('Backup incompleto ou corrompido.');
     }
   }

@@ -1,3 +1,4 @@
+import { BotaoMenu } from '../../components/BotaoMenu.tsx';
 import { useState } from 'preact/hooks';
 import { Capa } from '../../components/Capa.tsx';
 import { useDadosCrono } from '../../app/dados.ts';
@@ -23,6 +24,13 @@ const VISTAS: [Vista, string][] = [
   ['encomendas', 'Encomendas'],
   ['clientes', 'Clientes']
 ];
+
+/** O combinado quando existe; senão o sugerido pela calculadora, mais apagado. */
+function valorDaLinha(p: Projeto) {
+  if (p.venda && p.venda.valorCentavos > 0) return <span class="linha-preco">{brl(p.venda.valorCentavos)}</span>;
+  if (p.precoCentavos !== null) return <span class="linha-preco sugerido">{brl(p.precoCentavos * Math.max(1, p.quantidade ?? 1))}</span>;
+  return null;
+}
 
 export function Projetos() {
   const dados = useDadosCrono();
@@ -59,9 +67,9 @@ export function Projetos() {
             .join(' · ')}
         </small>
       </span>
-      {(p.precoCentavos !== null || p.entregaEm || p.entregueEm) && (
+      {(valorDaLinha(p) || p.entregaEm || p.entregueEm) && (
         <span class="linha-projeto-lado">
-          {p.precoCentavos !== null && <span class="linha-preco">{brl(p.precoCentavos)}</span>}
+          {valorDaLinha(p)}
           {etapa(p, comTempo) === 'entregue' && p.entregueEm ? (
             <span class="selo-prazo entregue">entregue {diaCurto(p.entregueEm)}</span>
           ) : (
@@ -76,7 +84,10 @@ export function Projetos() {
     <main class="tela anim-tela">
       <header class="cabecalho">
         <h1 class="titulo-grande">Projetos</h1>
-        <span class="contador">{projetos.length}</span>
+        <span class="cabecalho-lado">
+          <span class="contador">{projetos.length}</span>
+          <BotaoMenu />
+        </span>
       </header>
 
       {projetos.length > 0 && (

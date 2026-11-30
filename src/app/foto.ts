@@ -55,6 +55,20 @@ export async function recortarImagem(origem: HTMLCanvasElement, corte: Retangulo
 
 export const salvarFoto = (foto: Blob): Promise<string> => guardarFoto(foto);
 
+const LADO_REFERENCIA = 1400;
+
+/** Foto de referência: mantém a proporção original, sem corte, com o lado maior em até 1400 px. */
+export async function prepararReferencia(foto: Blob): Promise<Blob> {
+  const origem = await abrirImagem(foto);
+  const escala = Math.min(1, LADO_REFERENCIA / Math.max(origem.width, origem.height));
+  const [canvas, ctx] = novaTela(Math.max(1, Math.round(origem.width * escala)), Math.max(1, Math.round(origem.height * escala)));
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(origem, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/jpeg', QUALIDADE));
+  if (!blob) throw new Error('Não foi possível preparar a foto.');
+  return blob;
+}
+
 export const lerFoto = (id: string): Promise<Blob | null> => obterFoto(id);
 
 const enderecos = new Map<string, Promise<string | null>>();

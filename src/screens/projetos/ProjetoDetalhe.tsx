@@ -9,6 +9,8 @@ import { CampoInteiro } from '../../components/Campos.tsx';
 import { Icone } from '../../components/Icone.tsx';
 import { Interruptor } from '../../components/Interruptor.tsx';
 import { VerFoto } from '../../components/VerFoto.tsx';
+import { FotosReferencia } from '../../components/FotosReferencia.tsx';
+import { listarModelos } from '../../db/negocio.ts';
 import { SeloPrazo } from '../../components/SeloPrazo.tsx';
 import { Sheet } from '../../components/Sheet.tsx';
 import { toast } from '../../components/toast.tsx';
@@ -25,10 +27,11 @@ import {
   listarPesosEmbalagem,
   salvarAnotacoes,
   salvarFiosDoProjeto,
-  salvarReceita
+  salvarReceita,
+  valorHoraDoProjeto
 } from '../../db/repo.ts';
 import { divisaoDe, useBaseFinanceira } from '../../app/financeiro.ts';
-import { vendaDe } from '../../domain/financeiro.ts';
+import { materialDoProjeto, vendaDe } from '../../domain/financeiro.ts';
 import { chaveDoNome } from '../../domain/clientes.ts';
 import { CartaoDivisao, CartaoVenda, VendaSheet } from './Venda.tsx';
 import { FioSheet, type FioEditado } from '../calculadora/FioSheet.tsx';
@@ -59,7 +62,9 @@ export function ProjetoDetalhe({ id }: { id: string }) {
   const [editandoReceita, setEditandoReceita] = useState(false);
   const [fioEditando, setFioEditando] = useState<{ indice: number | null } | null>(null);
   const [editandoVenda, setEditandoVenda] = useState(false);
+  const [entregandoSemValor, setEntregandoSemValor] = useState(false);
   const base = useBaseFinanceira();
+  const modelos = useLive(listarModelos);
 
   const projeto = dados?.projetos.find((p) => p.id === id);
   const rodando = !!projeto && dados?.aberta?.projetoId === projeto.id;
@@ -114,7 +119,16 @@ export function ProjetoDetalhe({ id }: { id: string }) {
     toast(`${projeto.nome} excluído`, { rotulo: 'Desfazer', fazer: () => void restaurarProjeto(projeto.id) });
   };
 
+  const minutosDoTempo = totalDoProjeto(dados.sessoes, projeto.id, agora) / 60_000;
+  const minutosParaHora = minutosDoTempo > 0 ? minutosDoTempo : (projeto.calculo?.minutos ?? 0);
+  const modelo = projeto.modeloId ? modelos?.find((m) => m.id === projeto.modeloId) : undefined;
+  const venda = projeto.venda ?? null;
+
   const entregar = async (sim: boolean) => {
+    if (sim && (!projeto.venda || projeto.venda.valorCentavos <= 0)) {
+      setEntregandoSemValor(true);
+      return;
+    }
     const d = await marcarEntregue(projeto.id, sim);
     toast(!sim ? 'Voltou para "pronta"' : d && d.cobrado > 0 ? `Entregue! Seus ganhos: ${brl(d.ganhos)}` : `Entregue${projeto.cliente ? ` para ${projeto.cliente}` : ''}`, {
       rotulo: 'Desfazer',
@@ -206,13 +220,24 @@ export function ProjetoDetalhe({ id }: { id: string }) {
               <strong>{formatarTotal(totalDoProjeto(dados.sessoes, projeto.id, agora))}</strong>
               <span>tempo</span>
             </div>
-            <div>
-              <strong class="preco">{projeto.precoCentavos !== null ? brl(projeto.precoCentavos) : '—'}</strong>
-              <span>
-                {quantidade > 1 ? 'por peça' : 'preço'}
-                {projeto.calculo?.comShopee ? ' na Shopee' : ''}
-              </span>
-            </div>
+            {venda && venda.valorCentavos > 0 ? (
+              <div>
+                <strong class="preco">{brl(venda.valorCentavos)}</strong>
+                <span>
+                  {fase === 'entregue' ? 'vendido' : 'combinado'}
+                  {venda.canal === 'shopee' ? ' na Shopee' : ''}
+                </span>
+              </div>
+            ) : (
+              <div class={projeto.precoCentavos !== null ? 'stat-sugerido' : ''}>
+                <strong class="preco">{projeto.precoCentavos !== null ? brl(projeto.precoCentavos) : '—'}</strong>
+                <span>
+                  {projeto.precoCentavos !== null ? 'sugerido' : 'preço'}
+                  {projeto.precoCentavos !== null && quantidade > 1 ? ' por peça' : ''}
+                  {projeto.calculo?.comShopee ? ' na Shopee' : ''}
+                </span>
+              </div>
+            )}
           </div>
         </section>
 
@@ -250,6 +275,19 @@ export function ProjetoDetalhe({ id }: { id: string }) {
             aoOrcar={() => ir(href.orcamento(projeto.id))}
           />
         )}
+
+        {modelo && (
+          <button class="cartao-acao" onClick={() => ir(href.modelo(modelo.id))}>
+            <Capa class="cartao-acao-capa" cor={modelo.capaCor} fotoId={modelo.fotoId} />
+            <span class="linha-projeto-texto">
+              <small class="sobretitulo-pequeno">Do catálogo</small>
+              <strong>{modelo.nome}</strong>
+            </span>
+            <Icone nome="seta" tamanho={18} />
+          </button>
+        )}
+
+        <FotosReferencia projeto={projeto} />
 
         <div class="secao-cabecalho">
           <h2 class="secao-titulo">Fios{quantidade > 1 ? ' por peça' : ''}</h2>
@@ -369,6 +407,15 @@ export function ProjetoDetalhe({ id }: { id: string }) {
           >
             Fazer de novo
           </button>
+          <button
+            class="botao largo"
+            onClick={() => {
+              setMenu(false);
+              ir(modelo ? href.modelo(modelo.id) : href.modeloDoProjeto(projeto.id));
+            }}
+          >
+            {modelo ? 'Ver no catálogo' : 'Guardar no catálogo'}
+          </button>
           <button class="botao perigo largo" onClick={() => void excluir()}>
             Excluir projeto
           </button>
@@ -379,7 +426,21 @@ export function ProjetoDetalhe({ id }: { id: string }) {
       <ReabrirSheet aberta={reabrindo} aoFechar={() => setReabrindo(false)} projeto={projeto} novelos={novelos} />
       <FazerDeNovoSheet aberta={repetindo} aoFechar={() => setRepetindo(false)} projeto={projeto} novelos={novelos} />
       {vendoFoto && projeto.fotoId && <VerFoto fotoId={projeto.fotoId} titulo={projeto.nome} aoFechar={() => setVendoFoto(false)} />}
-      {base && <VendaSheet aberta={editandoVenda} aoFechar={() => setEditandoVenda(false)} projeto={projeto} regras={base.regras} />}
+      {base && (
+        <VendaSheet
+          aberta={editandoVenda || entregandoSemValor}
+          entregar={entregandoSemValor}
+          aoFechar={() => {
+            setEditandoVenda(false);
+            setEntregandoSemValor(false);
+          }}
+          projeto={projeto}
+          regras={base.regras}
+          minutos={minutosParaHora}
+          materialCentavos={materialDoProjeto(projeto, base.novelos)}
+          valorHoraCentavos={valorHoraDoProjeto(projeto, base)}
+        />
+      )}
       <ReceitaSheet aberta={editandoReceita} aoFechar={() => setEditandoReceita(false)} projeto={projeto} />
       <FioSheet
         aberta={!!fioEditando}
@@ -432,7 +493,7 @@ function ValorDaEncomenda({
           </span>
           <span class="linha-projeto-texto">
             <strong>Anotar o valor combinado</strong>
-            {!semValor && <small>pelo cálculo, {brl(venda.valorCentavos)}</small>}
+            {!semValor && <small>sugerido {brl(venda.valorCentavos)}</small>}
           </span>
           <Icone nome="mais" tamanho={18} />
         </button>

@@ -5,18 +5,25 @@ export type Rota =
   | { nome: 'inicio' }
   | { nome: 'projetos' }
   | { nome: 'projeto'; id: string }
-  | { nome: 'projetoForm'; id: string | null; cliente?: string }
+  | { nome: 'projetoForm'; id: string | null; cliente?: string; modeloId?: string }
   | { nome: 'cliente'; chave: string }
   | { nome: 'orcamento'; projetoId: string | null; valor: number | null }
-  | { nome: 'novelos' }
+  | { nome: 'novelos'; escolher?: boolean }
   | { nome: 'novelo'; id: string }
   | { nome: 'noveloForm'; id: string | null }
   | { nome: 'combinar'; ids: string[] }
   | { nome: 'calcular'; projetoId: string | null }
   | { nome: 'crono'; projetoId: string | null }
   | { nome: 'dicasShopee' }
-  | { nome: 'financeiro'; mes: string | null }
-  | { nome: 'config' };
+  | { nome: 'financeiro'; mes: string | null; aba: AbaFinanceiro; novoGasto: boolean }
+  | { nome: 'catalogo' }
+  | { nome: 'modelo'; id: string }
+  | { nome: 'modeloForm'; id: string | null; projetoId?: string }
+  | { nome: 'menu' }
+  | { nome: 'config'; secao: string | null };
+
+export type AbaFinanceiro = 'encomendas' | 'gastos';
+const MES = /^\d{4}-\d{2}$/;
 
 export const ABAS = ['inicio', 'projetos', 'novelos', 'calcular'] as const;
 export type Aba = (typeof ABAS)[number];
@@ -25,12 +32,19 @@ export function lerRota(hash: string = location.hash): Rota {
   const partes = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   switch (partes[0]) {
     case 'projetos':
-      if (partes[1] === 'novo') return { nome: 'projetoForm', id: null, cliente: partes[2] === 'para' && partes[3] ? decodeURIComponent(partes[3]) : undefined };
+      if (partes[1] === 'novo')
+        return {
+          nome: 'projetoForm',
+          id: null,
+          cliente: partes[2] === 'para' && partes[3] ? decodeURIComponent(partes[3]) : undefined,
+          modeloId: partes[2] === 'de' && partes[3] ? partes[3] : undefined
+        };
       if (partes[1] && partes[2] === 'editar') return { nome: 'projetoForm', id: partes[1] };
       if (partes[1]) return { nome: 'projeto', id: partes[1] };
       return { nome: 'projetos' };
     case 'novelos':
       if (partes[1] === 'novo') return { nome: 'noveloForm', id: null };
+      if (partes[1] === 'escolher') return { nome: 'novelos', escolher: true };
       if (partes[1] === 'combinar') return { nome: 'combinar', ids: lerIds(partes[2]) };
       if (partes[1] && partes[2] === 'editar') return { nome: 'noveloForm', id: partes[1] };
       if (partes[1]) return { nome: 'novelo', id: partes[1] };
@@ -47,10 +61,21 @@ export function lerRota(hash: string = location.hash): Rota {
     }
     case 'clientes':
       return partes[1] ? { nome: 'cliente', chave: decodeURIComponent(partes[1]) } : { nome: 'projetos' };
-    case 'financeiro':
-      return { nome: 'financeiro', mes: partes[1] ?? null };
+    case 'financeiro': {
+      const resto = partes.slice(1);
+      const mes = resto[0] && MES.test(resto[0]) ? resto.shift()! : null;
+      const aba: AbaFinanceiro = resto[0] === 'gastos' ? 'gastos' : 'encomendas';
+      return { nome: 'financeiro', mes, aba, novoGasto: aba === 'gastos' && resto[1] === 'novo' };
+    }
+    case 'catalogo':
+      if (partes[1] === 'novo') return { nome: 'modeloForm', id: null, projetoId: partes[2] === 'de' && partes[3] ? partes[3] : undefined };
+      if (partes[1] && partes[2] === 'editar') return { nome: 'modeloForm', id: partes[1] };
+      if (partes[1]) return { nome: 'modelo', id: partes[1] };
+      return { nome: 'catalogo' };
+    case 'menu':
+      return { nome: 'menu' };
     case 'config':
-      return { nome: 'config' };
+      return { nome: 'config', secao: partes[1] ?? null };
     default:
       return { nome: 'inicio' };
   }
@@ -62,6 +87,7 @@ export const href = {
   projeto: (id: string) => `#/projetos/${id}`,
   novoProjeto: '#/projetos/novo',
   novaEncomendaPara: (cliente: string) => `#/projetos/novo/para/${encodeURIComponent(cliente)}`,
+  projetoDoModelo: (modeloId: string) => `#/projetos/novo/de/${modeloId}`,
   cliente: (chave: string) => `#/clientes/${encodeURIComponent(chave)}`,
   orcamento: (projetoId: string | null, valor?: number) => `#/orcamento/${projetoId ?? 'avulso'}${valor != null ? `/${Math.round(valor)}` : ''}`,
   editarProjeto: (id: string) => `#/projetos/${id}/editar`,
@@ -69,13 +95,22 @@ export const href = {
   novelo: (id: string) => `#/novelos/${id}`,
   novoNovelo: '#/novelos/novo',
   editarNovelo: (id: string) => `#/novelos/${id}/editar`,
+  escolherParaCombinar: '#/novelos/escolher',
   combinar: (ids: string[]) => `#/novelos/combinar/${ids.map(encodeURIComponent).join(',')}`,
   calcular: '#/calcular',
   calcularPara: (projetoId: string) => `#/calcular/${projetoId}`,
   crono: (projetoId?: string) => (projetoId ? `#/crono/${projetoId}` : '#/crono'),
   dicasShopee: '#/dicas/shopee',
-  financeiro: (mes?: string) => (mes ? `#/financeiro/${mes}` : '#/financeiro'),
-  config: '#/config'
+  financeiro: (mes?: string | null, aba: AbaFinanceiro = 'encomendas') => `#/financeiro${mes ? `/${mes}` : ''}${aba === 'gastos' ? '/gastos' : ''}`,
+  novoGasto: '#/financeiro/gastos/novo',
+  catalogo: '#/catalogo',
+  modelo: (id: string) => `#/catalogo/${id}`,
+  novoModelo: '#/catalogo/novo',
+  modeloDoProjeto: (projetoId: string) => `#/catalogo/novo/de/${projetoId}`,
+  editarModelo: (id: string) => `#/catalogo/${id}/editar`,
+  menu: '#/menu',
+  config: '#/config',
+  configSecao: (secao: string) => `#/config/${secao}`
 };
 
 type Estado = { d?: number; folha?: number } | null;

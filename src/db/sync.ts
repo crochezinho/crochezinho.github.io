@@ -1,11 +1,11 @@
 import { VERSAO_PACOTE, ehConfigSincronizada, mesclarPacotes, validarPacote, type Pacote } from '../domain/sync.ts';
-import { normalizarNovelo, normalizarProjeto } from '../domain/migracao.ts';
+import { normalizarGasto, normalizarModelo, normalizarNovelo, normalizarProjeto } from '../domain/migracao.ts';
 import { db, novoId } from './db.ts';
 import { ErroGitHub, baixarFoto, enviarFoto, gravarRemoto, lerRemoto, type ConexaoGitHub } from './github.ts';
 import { lerConfig, salvarConfig, apagarConfig } from './repo.ts';
-import type { Novelo, Projeto, Sessao } from './types.ts';
+import type { Gasto, Modelo, Novelo, Projeto, Sessao } from './types.ts';
 
-type PacoteApp = Pacote<Projeto, Sessao, Novelo>;
+type PacoteApp = Pacote<Projeto, Sessao, Novelo, Gasto, Modelo>;
 
 export const CHAVES_SYNC = {
   conexao: 'sync.conexao',
@@ -15,7 +15,14 @@ export const CHAVES_SYNC = {
 };
 
 export async function montarPacote(): Promise<PacoteApp> {
-  const [projetos, sessoes, novelos, config] = await Promise.all([db.projetos.toArray(), db.sessoes.toArray(), db.novelos.toArray(), db.config.toArray()]);
+  const [projetos, sessoes, novelos, config, gastos, modelos] = await Promise.all([
+    db.projetos.toArray(),
+    db.sessoes.toArray(),
+    db.novelos.toArray(),
+    db.config.toArray(),
+    db.gastos.toArray(),
+    db.modelos.toArray()
+  ]);
   return {
     app: 'crochezinho',
     versao: VERSAO_PACOTE,
@@ -23,7 +30,9 @@ export async function montarPacote(): Promise<PacoteApp> {
     projetos,
     sessoes,
     novelos,
-    config: config.filter((c) => ehConfigSincronizada(c.chave))
+    config: config.filter((c) => ehConfigSincronizada(c.chave)),
+    gastos,
+    modelos
   };
 }
 
@@ -33,12 +42,16 @@ async function mesclarComLocal(remoto: PacoteApp | null) {
   const { sessoes, config } = m.paraLocal;
   const projetos = m.paraLocal.projetos.map(normalizarProjeto);
   const novelos = m.paraLocal.novelos.map(normalizarNovelo);
-  if (projetos.length || sessoes.length || novelos.length || config.length) {
-    await db.transaction('rw', db.projetos, db.sessoes, db.novelos, db.config, async () => {
+  const gastos = m.paraLocal.gastos.map(normalizarGasto);
+  const modelos = m.paraLocal.modelos.map(normalizarModelo);
+  if (projetos.length || sessoes.length || novelos.length || config.length || gastos.length || modelos.length) {
+    await db.transaction('rw', [db.projetos, db.sessoes, db.novelos, db.config, db.gastos, db.modelos], async () => {
       await db.projetos.bulkPut(projetos);
       await db.sessoes.bulkPut(sessoes);
       await db.novelos.bulkPut(novelos);
       await db.config.bulkPut(config);
+      await db.gastos.bulkPut(gastos);
+      await db.modelos.bulkPut(modelos);
     });
   }
   return m;
@@ -86,7 +99,7 @@ async function executar(tentativa = 1): Promise<ResultadoSync> {
     await apagarConfig(CHAVES_SYNC.erro);
     await limparFotosOrfas().catch(() => 0);
     const p = m.paraLocal;
-    return { ok: true, recebidos: p.projetos.length + p.sessoes.length + p.novelos.length + p.config.length, enviou: m.remotoMudou };
+    return { ok: true, recebidos: p.projetos.length + p.sessoes.length + p.novelos.length + p.config.length + p.gastos.length + p.modelos.length, enviou: m.remotoMudou };
   } catch (e) {
     if (e instanceof ErroGitHub && e.status === 409 && tentativa < 3) return executar(tentativa + 1);
     const erro = e instanceof Error ? e.message : 'Erro desconhecido ao sincronizar.';
@@ -95,12 +108,22 @@ async function executar(tentativa = 1): Promise<ResultadoSync> {
   }
 }
 
-async function fotosEmUso(): Promise<Set<string>> {
-  const [projetos, novelos] = await Promise.all([db.projetos.toArray(), db.novelos.toArray()]);
+/** Fotos citadas por algum registro: capa de projeto, novelo e modelo, e as fotos de referência das encomendas. */
+async function fotosCitadas(soAtivos: boolean): Promise<Set<string>> {
+  const [projetos, novelos, modelos] = await Promise.all([db.projetos.toArray(), db.novelos.toArray(), db.modelos.toArray()]);
   const ids = new Set<string>();
-  for (const r of [...projetos, ...novelos]) if (!r.excluidoEm && r.fotoId) ids.add(r.fotoId);
+  for (const r of [...projetos, ...novelos, ...modelos]) {
+    if (soAtivos && r.excluidoEm) continue;
+    if (r.fotoId) ids.add(r.fotoId);
+  }
+  for (const p of projetos) {
+    if (soAtivos && p.excluidoEm) continue;
+    for (const id of p.fotosRef ?? []) ids.add(id);
+  }
   return ids;
 }
+
+const fotosEmUso = () => fotosCitadas(true);
 
 async function enviarFotosPendentes(conexao: ConexaoGitHub): Promise<void> {
   const emUso = await fotosEmUso();
@@ -115,8 +138,7 @@ const DIA = 86_400_000;
 
 export async function limparFotosOrfas(agora = Date.now()): Promise<number> {
   const emUso = await fotosEmUso();
-  const [projetos, novelos] = await Promise.all([db.projetos.toArray(), db.novelos.toArray()]);
-  const citadas = new Set([...projetos, ...novelos].map((r) => r.fotoId).filter((id): id is string => !!id));
+  const citadas = await fotosCitadas(false);
   const orfas = (await db.fotos.toArray()).filter((f) => !emUso.has(f.id) && (f.enviada || (!citadas.has(f.id) && agora - f.criadoEm > DIA)));
   await db.fotos.bulkDelete(orfas.map((f) => f.id));
   return orfas.length;
@@ -153,7 +175,7 @@ export async function exportarBackup(): Promise<void> {
   await salvarConfig(CHAVES_SYNC.backupEm, Date.now());
 }
 
-export async function importarBackup(arquivo: File): Promise<{ projetos: number; novelos: number }> {
+export async function importarBackup(arquivo: File): Promise<{ projetos: number; novelos: number; gastos: number; modelos: number }> {
   let pacote: Pacote;
   try {
     pacote = validarPacote(JSON.parse(await arquivo.text()));
@@ -161,5 +183,5 @@ export async function importarBackup(arquivo: File): Promise<{ projetos: number;
     throw new Error(e instanceof SyntaxError ? 'Este arquivo não é um backup do Crochêzinho.' : (e as Error).message);
   }
   const m = await mesclarComLocal(pacote as PacoteApp);
-  return { projetos: m.paraLocal.projetos.length, novelos: m.paraLocal.novelos.length };
+  return { projetos: m.paraLocal.projetos.length, novelos: m.paraLocal.novelos.length, gastos: m.paraLocal.gastos.length, modelos: m.paraLocal.modelos.length };
 }

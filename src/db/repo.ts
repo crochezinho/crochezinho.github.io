@@ -4,6 +4,7 @@ import { ajustarFechados, devolverAsUnidades, maiorNumero, novaUnidade, pesarUni
 import { precoPorGrama } from '../domain/preco.ts';
 import { dividir, fechar, vendaDe, type Divisao, type Venda } from '../domain/financeiro.ts';
 import { totalDoProjeto } from '../domain/tempo.ts';
+import { juntarFotos, LIMITE_FOTOS_REF } from '../domain/modelos.ts';
 import { chaveEmbalagem, lerPesos, type PesosEmbalagem } from '../domain/pesagem.ts';
 import { PREFIXO_CLIENTE, PREFIXO_EMBALAGEM } from '../domain/sync.ts';
 import { chaveDaFicha, chaveDoNome, lerFichas, type Ficha } from '../domain/clientes.ts';
@@ -16,7 +17,7 @@ export type CamposProjeto = Pick<Projeto, 'nome' | 'tipo' | 'agulha' | 'capaCor'
 
 export const CAPA_PADRAO = '#C98B86';
 
-export async function criarProjeto(nome: string, campos: Partial<CamposProjeto & Pick<Projeto, 'anotacoes' | 'receitaUrl'>> = {}): Promise<Id> {
+export async function criarProjeto(nome: string, campos: Partial<CamposProjeto & Pick<Projeto, 'anotacoes' | 'receitaUrl' | 'modeloId'>> = {}): Promise<Id> {
   const t = agora();
   const projeto: Projeto = {
     id: novoId(),
@@ -29,6 +30,8 @@ export async function criarProjeto(nome: string, campos: Partial<CamposProjeto &
     fotoId: null,
     anotacoes: '',
     receitaUrl: '',
+    modeloId: null,
+    fotosRef: [],
     ...campos,
     quantidade: Math.max(1, Math.floor(campos.quantidade ?? 1) || 1),
     nome: nome.trim() || 'Novo projeto',
@@ -86,6 +89,7 @@ export async function duplicarProjeto(id: Id, quantidade: number): Promise<Id> {
     fotoId: p.fotoId ?? null,
     anotacoes: p.anotacoes ?? '',
     receitaUrl: p.receitaUrl ?? '',
+    modeloId: p.modeloId ?? null,
     quantidade: q
   });
   await db.projetos.update(novoProjetoId, { fios: p.fios.filter((f) => !f.aPesar).map((f) => ({ noveloId: f.noveloId, gramas: f.gramas })) });
@@ -213,10 +217,35 @@ export async function marcarEntregue(id: Id, entregue: boolean): Promise<Divisao
     const base = await baseFinanceira();
     const sessoes = (await db.sessoes.where('projetoId').equals(id).toArray()).filter(ativo);
     const venda = vendaDe(p);
-    const fechamento = fechar({ ...p, venda }, totalDoProjeto(sessoes, id, t) / 60_000, base.valorHoraCentavos, base.novelos, base.regras);
+    const fechamento = fechar({ ...p, venda }, totalDoProjeto(sessoes, id, t) / 60_000, valorHoraDoProjeto(p, base), base.novelos, base.regras);
     await db.projetos.update(id, { entregueEm: t, venda, fechamento, atualizadoEm: t });
     return dividir(venda, fechamento);
   });
+}
+
+/** O valor da hora usado no cálculo do projeto; sem cálculo, o padrão das configurações. */
+export function valorHoraDoProjeto(p: Pick<Projeto, 'calculo'>, base: Pick<BaseFinanceira, 'valorHoraCentavos'>): number {
+  return p.calculo && p.calculo.valorHoraCentavos > 0 ? p.calculo.valorHoraCentavos : base.valorHoraCentavos;
+}
+
+/** Anota o valor e entrega de uma vez (quando a encomenda ainda não tinha valor). */
+export async function salvarVendaEEntregar(id: Id, venda: Venda): Promise<Divisao | null> {
+  await salvarVenda(id, venda);
+  return marcarEntregue(id, true);
+}
+
+export async function adicionarFotosRef(id: Id, novas: Id[]): Promise<number> {
+  return db.transaction('rw', db.projetos, async () => {
+    const p = await db.projetos.get(id);
+    if (!p) return novas.length;
+    const { fotos, sobraram } = juntarFotos(p.fotosRef ?? [], novas);
+    await db.projetos.update(id, { fotosRef: fotos, atualizadoEm: agora() });
+    return sobraram;
+  });
+}
+
+export async function definirFotosRef(id: Id, fotos: Id[]): Promise<void> {
+  await db.projetos.update(id, { fotosRef: fotos.slice(0, LIMITE_FOTOS_REF), atualizadoEm: agora() });
 }
 
 export const CHAVE_SHOPEE = 'vender.shopee';

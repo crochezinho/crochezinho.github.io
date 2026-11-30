@@ -1,3 +1,4 @@
+import { BotaoMenu } from '../../components/BotaoMenu.tsx';
 import { useState } from 'preact/hooks';
 import { Capa } from '../../components/Capa.tsx';
 import { href, ir } from '../../app/router.ts';
@@ -14,12 +15,12 @@ const OPCOES: { valor: Agrupamento; rotulo: string }[] = [
   { valor: 'marca', rotulo: 'Por marca' }
 ];
 
-export function Novelos() {
+export function Novelos({ escolher = false }: { escolher?: boolean }) {
   const novelos = useLive(listarNovelos);
   const projetos = useLive(listarProjetos);
   const agruparSalvo = useLive(() => lerConfig<Agrupamento>('novelos.agrupar', 'tipo'));
   const [busca, setBusca] = useState('');
-  const [escolhidos, setEscolhidos] = useState<string[] | null>(null);
+  const [escolhidos, setEscolhidos] = useState<string[] | null>(escolher ? [] : null);
 
   if (!novelos || !agruparSalvo || !projetos) return null;
   const uso = contarUso(projetos);
@@ -30,7 +31,7 @@ export function Novelos() {
   return (
     <main class="tela anim-tela">
       <header class="cabecalho">
-        <div>
+        <div class="cabecalho-texto">
           <h1 class="titulo-grande">Meus novelos</h1>
           {novelos.length > 0 && (
             <p class="subtitulo">
@@ -38,6 +39,7 @@ export function Novelos() {
             </p>
           )}
         </div>
+        <BotaoMenu />
       </header>
 
       {novelos.length === 0 ? (

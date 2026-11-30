@@ -1,83 +1,61 @@
+import logoSvg from '../assets/sinint-amigurumis.svg?raw';
 import { brl } from '../domain/preco.ts';
 
-export type Formato = 'quadrado' | 'vertical' | 'stories';
-export const FORMATOS: Record<Formato, { nome: string; largura: number; altura: number }> = {
-  quadrado: { nome: 'Quadrado', largura: 1080, altura: 1080 },
-  vertical: { nome: 'Vertical', largura: 1080, altura: 1350 },
-  stories: { nome: 'Stories', largura: 1080, altura: 1920 }
-};
-
-export type Tema = 'rosa' | 'salvia' | 'lavanda' | 'mel' | 'branco' | 'cacau';
-interface Cores {
-  nome: string;
-  fundo: string;
-  cartao: string;
-  texto: string;
-  texto2: string;
-  destaque: string;
-  linha: string;
-}
-export const TEMAS: Record<Tema, Cores> = {
-  rosa: { nome: 'Rosa', fundo: '#f8efe8', cartao: '#ffffff', texto: '#43352f', texto2: '#7a6657', destaque: '#a8645c', linha: '#f0e2d6' },
-  salvia: { nome: 'Sálvia', fundo: '#edf1e6', cartao: '#ffffff', texto: '#33402a', texto2: '#5f6b55', destaque: '#5f7a45', linha: '#e1e8d8' },
-  lavanda: { nome: 'Lavanda', fundo: '#f1ebf4', cartao: '#ffffff', texto: '#3d3344', texto2: '#6c5f74', destaque: '#7c5a8e', linha: '#e8def0' },
-  mel: { nome: 'Mel', fundo: '#fbf0dc', cartao: '#ffffff', texto: '#45361f', texto2: '#7a6545', destaque: '#a5762a', linha: '#f2e3c5' },
-  branco: { nome: 'Branco', fundo: '#ffffff', cartao: '#f7f2ee', texto: '#2f2724', texto2: '#6f625a', destaque: '#2f2724', linha: '#e9e0d8' },
-  cacau: { nome: 'Cacau', fundo: '#3e322a', cartao: '#54453b', texto: '#f4ebe1', texto2: '#cbb9a8', destaque: '#e8b4ad', linha: '#6a584c' }
-};
-
-export interface ItemOrcamento {
+export interface DadosOrcamento {
   nome: string;
   valorCentavos: number;
-}
-
-export interface DadosOrcamento {
-  titulo: string;
-  itens: ItemOrcamento[];
+  modalidade: string;
+  cep: string;
+  chegaEm: string | null;
   freteCentavos: number;
-  descontoCentavos: number;
-  entregaEm: string | null;
-  observacoes: string;
-  assinatura: string;
-  formato: Formato;
-  tema: Tema;
-  foto: Blob | null;
 }
 
-export const somaDosItens = (d: Pick<DadosOrcamento, 'itens'>) => d.itens.reduce((s, i) => s + Math.max(0, i.valorCentavos), 0);
-export const totalDoOrcamento = (d: Pick<DadosOrcamento, 'itens' | 'freteCentavos' | 'descontoCentavos'>) =>
-  Math.max(0, somaDosItens(d) + d.freteCentavos - d.descontoCentavos);
+export const totalDoOrcamento = (d: Pick<DadosOrcamento, 'valorCentavos' | 'freteCentavos'>) => Math.max(0, d.valorCentavos) + Math.max(0, d.freteCentavos);
+export const temFrete = (d: DadosOrcamento) => d.freteCentavos > 0 || !!d.modalidade.trim() || !!d.cep.trim() || !!d.chegaEm;
 
-const TITULO = 'Fredoka, Nunito, sans-serif';
-const TEXTO = 'Nunito, sans-serif';
+const COR = {
+  fundo: '#c8473a',
+  creme: '#fceedc',
+  amarelo: '#f5cf79',
+  azul: '#5b8db8',
+  verde: '#7db56a',
+  texto: '#4a2a1e',
+  texto2: '#8a6050',
+  pontilhado: '#e9c9b4'
+};
+const FONTE = 'Quicksand, Nunito, sans-serif';
 const L = 1080;
-const M = 80;
-const LARGURA = L - 2 * M;
 
-const fmtEntrega = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
-export function entregaPorExtenso(data: string): string {
-  const [a, m, d] = data.split('-').map(Number);
-  return fmtEntrega.format(new Date(a, m - 1, d));
-}
+/** Tamanho do arquivo e caixa do desenho dentro dele, em unidades do SVG. */
+const LOGO = { largura: 575, altura: 230, x: 94.77, y: 26.72, w: 385.06, escala: 0.82 };
 
-async function carregarFontes(): Promise<void> {
-  if (!document.fonts) return;
-  await Promise.all(['600 80px Fredoka', '500 34px Fredoka', '400 40px Nunito', '700 40px Nunito'].map((f) => document.fonts.load(f).catch(() => [])));
-}
-
-async function abrirFoto(blob: Blob | null): Promise<HTMLImageElement | null> {
-  if (!blob) return null;
-  const url = URL.createObjectURL(blob);
+async function abrirLogo(): Promise<HTMLImageElement | null> {
   try {
     const img = new Image();
-    img.src = url;
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(logoSvg)}`;
     await img.decode();
     return img;
   } catch {
     return null;
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+}
+
+async function carregarFontes(): Promise<void> {
+  if (!document.fonts) return;
+  await Promise.all(['700 40px Quicksand', '500 24px Quicksand'].map((f) => document.fonts.load(f, 'Orçamento R$ 0,00').catch(() => [])));
+}
+
+/** "Chega sexta, 18/12" */
+export function chegada(data: string): string {
+  const [a, m, d] = data.split('-').map(Number);
+  const dia = new Date(a, m - 1, d);
+  const semana = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(dia).replace('-feira', '');
+  return `Chega ${semana}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
+export function formatarCep(cep: string): string {
+  const n = cep.replace(/\D/g, '').slice(0, 8);
+  return n.length > 5 ? `${n.slice(0, 5)}-${n.slice(5)}` : n;
 }
 
 function arredondado(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -90,194 +68,180 @@ function arredondado(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.closePath();
 }
 
-/** Desenha a foto cobrindo o retângulo (corta o que sobra), com cantos arredondados. */
-function cobrir(ctx: CanvasRenderingContext2D, foto: HTMLImageElement, x: number, y: number, w: number, h: number, raio: number) {
-  const s = Math.max(w / foto.width, h / foto.height);
-  const sw = w / s;
-  const sh = h / s;
-  ctx.save();
-  arredondado(ctx, x, y, w, h, raio);
-  ctx.clip();
-  ctx.drawImage(foto, (foto.width - sw) / 2, (foto.height - sh) / 2, sw, sh, x, y, w, h);
-  ctx.restore();
-}
-
-function quebrar(ctx: CanvasRenderingContext2D, texto: string, largura: number, maxLinhas: number): string[] {
-  const linhas: string[] = [];
-  for (const paragrafo of texto.split('\n')) {
-    let atual = '';
-    for (const p of paragrafo.split(/\s+/).filter(Boolean)) {
-      const tentativa = atual ? `${atual} ${p}` : p;
-      if (ctx.measureText(tentativa).width <= largura || !atual) atual = tentativa;
-      else {
-        linhas.push(atual);
-        atual = p;
-      }
-    }
-    linhas.push(atual);
-  }
-  while (linhas.length && !linhas[linhas.length - 1]) linhas.pop();
-  if (linhas.length <= maxLinhas) return linhas;
-  const cortadas = linhas.slice(0, maxLinhas);
-  let ultima = cortadas[maxLinhas - 1];
-  while (ultima && ctx.measureText(`${ultima}…`).width > largura) ultima = ultima.slice(0, -1);
-  cortadas[maxLinhas - 1] = `${ultima.trimEnd()}…`;
-  return cortadas;
-}
-
-function caber(ctx: CanvasRenderingContext2D, texto: string, largura: number): string {
-  if (ctx.measureText(texto).width <= largura) return texto;
-  let t = texto;
-  while (t && ctx.measureText(`${t}…`).width > largura) t = t.slice(0, -1);
-  return `${t.trimEnd()}…`;
-}
-
-/** O bloco de texto (título, valores, entrega, observações, assinatura), desenhado numa tela própria com a altura exata. */
-const MINIATURA = 210;
-
-function blocoDeTexto(d: DadosOrcamento, c: Cores, miniatura: HTMLImageElement | null = null): HTMLCanvasElement {
-  const tela = document.createElement('canvas');
-  tela.width = LARGURA;
-  tela.height = 2400;
-  const ctx = tela.getContext('2d')!;
-  let y = 0;
-
-  if (d.titulo.trim() || miniatura) {
-    const x0 = miniatura ? MINIATURA + 36 : 0;
-    ctx.fillStyle = c.texto;
-    ctx.font = `600 76px ${TITULO}`;
-    const linhas = d.titulo.trim() ? quebrar(ctx, d.titulo.trim(), LARGURA - x0, miniatura ? 3 : 2) : [];
-    const alturaTitulo = linhas.length * 80;
-    const alturaFaixa = miniatura ? Math.max(MINIATURA, alturaTitulo + 20) : alturaTitulo;
-    if (miniatura) cobrir(ctx, miniatura, 0, y, MINIATURA, MINIATURA, 32);
-    let yt = y + (alturaFaixa - alturaTitulo) / 2;
-    for (const linha of linhas) {
-      yt += 80;
-      ctx.fillText(linha, x0, yt - 14);
-    }
-    y += alturaFaixa + 44;
-  }
-
-  const itens = d.itens.filter((i) => i.nome.trim() || i.valorCentavos > 0);
-  const linhas: [string, string][] = itens.map((i) => [i.nome.trim() || 'Peça', brl(i.valorCentavos)]);
-  if (d.freteCentavos > 0) linhas.push(['Frete', brl(d.freteCentavos)]);
-  if (d.descontoCentavos > 0) linhas.push(['Desconto', `-${brl(d.descontoCentavos)}`]);
-  const soUmValor = linhas.length <= 1;
-  const rotuloTotal = soUmValor ? (itens[0]?.nome.trim() ?? '') || 'Valor' : 'Total';
-
-  const pad = 48;
-  const alturaLinha = 66;
-  const alturaCartao = pad + (soUmValor ? 0 : linhas.length * alturaLinha + 30) + 96 + pad - 16;
-  ctx.fillStyle = c.cartao;
-  arredondado(ctx, 0, y, LARGURA, alturaCartao, 40);
-  ctx.fill();
-
-  const xi = pad;
-  const xf = LARGURA - pad;
-  let yc = y + pad;
-  if (!soUmValor) {
-    for (const [rotulo, valor] of linhas) {
-      yc += 44;
-      ctx.font = `700 38px ${TEXTO}`;
-      const larguraValor = ctx.measureText(valor).width;
-      ctx.textAlign = 'right';
-      ctx.fillStyle = c.texto;
-      ctx.fillText(valor, xf, yc);
-      ctx.textAlign = 'left';
-      ctx.fillStyle = c.texto2;
-      ctx.font = `400 38px ${TEXTO}`;
-      ctx.fillText(caber(ctx, rotulo, xf - xi - larguraValor - 32), xi, yc);
-      yc += alturaLinha - 44;
-    }
-    yc += 10;
-    ctx.fillStyle = c.linha;
-    ctx.fillRect(xi, yc, xf - xi, 3);
-    yc += 20;
-  }
-  yc += 72;
-  ctx.font = `600 76px ${TITULO}`;
-  const totalTexto = brl(totalDoOrcamento(d));
-  const larguraTotal = ctx.measureText(totalTexto).width;
-  ctx.textAlign = 'right';
-  ctx.fillStyle = c.destaque;
-  ctx.fillText(totalTexto, xf, yc + 4);
+/** Escreve com espaço entre as letras, centralizado em x. */
+function espacado(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number, espaco: number) {
+  const letras = [...texto];
+  const larguras = letras.map((l) => ctx.measureText(l).width);
+  const total = larguras.reduce((s, w) => s + w, 0) + espaco * (letras.length - 1);
+  let xi = x - total / 2;
   ctx.textAlign = 'left';
-  ctx.fillStyle = c.texto;
-  ctx.font = `700 42px ${TEXTO}`;
-  ctx.fillText(caber(ctx, rotuloTotal, xf - xi - larguraTotal - 32), xi, yc);
-  y += alturaCartao;
-
-  if (d.entregaEm) {
-    y += 70;
-    ctx.fillStyle = c.texto;
-    ctx.font = `700 38px ${TEXTO}`;
-    ctx.fillText(`Entrega até ${entregaPorExtenso(d.entregaEm)}`, 0, y);
-  }
-
-  if (d.observacoes.trim()) {
-    y += d.entregaEm ? 22 : 40;
-    ctx.fillStyle = c.texto2;
-    ctx.font = `400 34px ${TEXTO}`;
-    for (const linha of quebrar(ctx, d.observacoes.trim(), LARGURA, 8)) {
-      y += 48;
-      ctx.fillText(linha, 0, y);
-    }
-  }
-
-  if (d.assinatura.trim()) {
-    y += 90;
-    ctx.fillStyle = c.destaque;
-    ctx.font = `500 38px ${TITULO}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(caber(ctx, d.assinatura.trim(), LARGURA), LARGURA / 2, y);
-    ctx.textAlign = 'left';
-  }
-  y += 14;
-
-  const final = document.createElement('canvas');
-  final.width = LARGURA;
-  final.height = Math.max(1, Math.ceil(y));
-  final.getContext('2d')!.drawImage(tela, 0, 0);
-  return final;
+  letras.forEach((l, i) => {
+    ctx.fillText(l, xi, y);
+    xi += larguras[i] + espaco;
+  });
+  return total;
 }
 
-const FOTO_MINIMA = 300;
-const ESPACO_FOTO = 56;
+/** Diminui a fonte até caber; se ainda não couber, corta com reticências. */
+function caber(ctx: CanvasRenderingContext2D, texto: string, peso: number, tamanho: number, minimo: number, largura: number): string {
+  let t = tamanho;
+  ctx.font = `${peso} ${t}px ${FONTE}`;
+  while (ctx.measureText(texto).width > largura && t > minimo) {
+    t -= 1;
+    ctx.font = `${peso} ${t}px ${FONTE}`;
+  }
+  if (ctx.measureText(texto).width <= largura) return texto;
+  let s = texto;
+  while (s && ctx.measureText(`${s}…`).width > largura) s = s.slice(0, -1);
+  return `${s.trimEnd()}…`;
+}
 
-/**
- * Monta a imagem no tamanho do formato escolhido: a foto ocupa o espaço que sobra depois do texto,
- * e o conjunto fica centralizado. Se o texto não couber, ele é reduzido.
- */
+interface Linha {
+  cor: string;
+  titulo: string;
+  detalhe: string;
+  valor: string;
+}
+
+interface LinhaArrumada extends Linha {
+  partes: string[];
+  tamanho: number;
+  largura: number;
+  altura: number;
+}
+
+const X_CARTAO = 72;
+const X_INICIO = 128;
+const X_FIM = 952;
+const X_TEXTO = X_INICIO + 71;
+const ALTURA_LINHA = 154;
+const ENTRELINHA = 42;
+
+/** Título numa linha; se não couber, em duas (o resto vai com reticências). */
+function arrumar(ctx: CanvasRenderingContext2D, l: Linha): LinhaArrumada {
+  ctx.font = `700 42px ${FONTE}`;
+  const largura = X_FIM - ctx.measureText(l.valor).width - 36 - X_TEXTO;
+  ctx.font = `700 36px ${FONTE}`;
+  if (ctx.measureText(l.titulo).width <= largura) return { ...l, partes: [l.titulo], tamanho: 36, largura, altura: ALTURA_LINHA };
+  ctx.font = `700 34px ${FONTE}`;
+  const palavras = l.titulo.split(/\s+/);
+  let primeira = '';
+  while (palavras.length && ctx.measureText(primeira ? `${primeira} ${palavras[0]}` : palavras[0]).width <= largura) {
+    primeira = primeira ? `${primeira} ${palavras.shift()}` : palavras.shift()!;
+  }
+  if (!primeira) return { ...l, partes: [caber(ctx, l.titulo, 700, 34, 34, largura)], tamanho: 34, largura, altura: ALTURA_LINHA };
+  const segunda = caber(ctx, palavras.join(' '), 700, 34, 34, largura);
+  return { ...l, partes: [primeira, segunda], tamanho: 34, largura, altura: ALTURA_LINHA + ENTRELINHA };
+}
+
+function linhaDoCartao(ctx: CanvasRenderingContext2D, n: number, l: LinhaArrumada, y: number) {
+  const cy = y + l.altura / 2;
+  ctx.fillStyle = l.cor;
+  ctx.beginPath();
+  ctx.arc(X_INICIO + 24, cy, 24, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = COR.creme;
+  ctx.font = `700 22px ${FONTE}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(String(n), X_INICIO + 24, cy + 8);
+
+  ctx.fillStyle = COR.texto;
+  ctx.font = `700 42px ${FONTE}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(l.valor, X_FIM, cy + 15);
+
+  ctx.textAlign = 'left';
+  ctx.font = `700 ${l.tamanho}px ${FONTE}`;
+  const extra = (l.partes.length - 1) * ENTRELINHA;
+  let yt = (l.detalhe ? cy - 4 : cy + 12) - extra / 2;
+  for (const parte of l.partes) {
+    ctx.fillText(parte, X_TEXTO, yt);
+    yt += ENTRELINHA;
+  }
+  if (l.detalhe) {
+    ctx.fillStyle = COR.texto2;
+    ctx.fillText(caber(ctx, l.detalhe, 500, 24, 20, l.largura), X_TEXTO, cy + 31 + extra / 2);
+  }
+
+  ctx.strokeStyle = COR.pontilhado;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([3, 4]);
+  ctx.beginPath();
+  ctx.moveTo(X_INICIO, y + l.altura - 1);
+  ctx.lineTo(X_FIM, y + l.altura - 1);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
 export async function desenharOrcamento(d: DadosOrcamento): Promise<Blob> {
   await carregarFontes();
-  const c = TEMAS[d.tema] ?? TEMAS.rosa;
-  const { largura: W, altura: H } = FORMATOS[d.formato] ?? FORMATOS.vertical;
-  const foto = await abrirFoto(d.foto);
-  let texto = blocoDeTexto(d, c);
-
   const tela = document.createElement('canvas');
-  tela.width = W;
-  tela.height = H;
+  tela.width = L;
+  tela.height = L;
   const ctx = tela.getContext('2d')!;
-  ctx.fillStyle = c.fundo;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = COR.fundo;
+  ctx.fillRect(0, 0, L, L);
 
-  const espaco = H - 2 * M;
-  const sobra = espaco - texto.height - ESPACO_FOTO;
-  const alturaFoto = foto && sobra >= FOTO_MINIMA ? Math.min(sobra, LARGURA * 1.1) : 0;
-  // Sem espaço para a foto grande, ela vai pequena ao lado do título.
-  if (foto && !alturaFoto) texto = blocoDeTexto(d, c, foto);
-  const escala = Math.min(1, espaco / texto.height);
-  const alturaTexto = texto.height * escala;
-  const total = alturaTexto + (alturaFoto ? alturaFoto + ESPACO_FOTO : 0);
-  let y = M + (espaco - total) / 2;
-
-  if (foto && alturaFoto) {
-    cobrir(ctx, foto, M, y, LARGURA, alturaFoto, 44);
-    y += alturaFoto + ESPACO_FOTO;
+  const brutas: Linha[] = [{ cor: COR.azul, titulo: d.nome.trim() || 'Amigurumi', detalhe: 'Amigurumi feito à mão', valor: brl(Math.max(0, d.valorCentavos)) }];
+  if (temFrete(d)) {
+    const detalhe = [d.chegaEm ? chegada(d.chegaEm) : '', d.cep.trim() ? `CEP ${formatarCep(d.cep)}` : ''].filter(Boolean).join(' · ');
+    brutas.push({
+      cor: COR.verde,
+      titulo: d.modalidade.trim() ? `Frete · ${d.modalidade.trim()}` : 'Frete',
+      detalhe,
+      valor: brl(Math.max(0, d.freteCentavos))
+    });
   }
-  const larguraTexto = LARGURA * escala;
-  ctx.drawImage(texto, M + (LARGURA - larguraTexto) / 2, y, larguraTexto, alturaTexto);
+
+  const linhas = brutas.map((l) => arrumar(ctx, l));
+
+  // Do topo do "Sinint" ao fim do cartão, centralizado na imagem.
+  const alturaCartao = 24 + linhas.reduce((s, l) => s + l.altura, 0) + 40 + 112 + 48;
+  const altura = 248 + alturaCartao;
+  const topo = Math.round((L - altura) / 2) + 8;
+
+  // Marca: o logo "Sinint amigurumis" em duas linhas, versão clara.
+  const logo = await abrirLogo();
+  const yMarca = topo + 78;
+  if (logo) {
+    const k = LOGO.escala;
+    ctx.drawImage(logo, L / 2 - (LOGO.x + LOGO.w / 2) * k, topo - 4 - LOGO.y * k, LOGO.largura * k, LOGO.altura * k);
+  }
+
+  ctx.fillStyle = COR.creme;
+  ctx.font = `700 22px ${FONTE}`;
+  const yTitulo = yMarca + 108;
+  const larguraTitulo = espacado(ctx, 'ORÇAMENTO', L / 2, yTitulo, 9);
+  const xBarra = L / 2 - larguraTitulo / 2 - 24;
+  ctx.fillStyle = COR.verde;
+  arredondado(ctx, xBarra - 55, yTitulo - 11, 55, 4, 2);
+  ctx.fill();
+  ctx.fillStyle = COR.azul;
+  arredondado(ctx, L - xBarra, yTitulo - 11, 55, 4, 2);
+  ctx.fill();
+
+  // Cartão
+  const yCartao = topo + 248;
+  ctx.fillStyle = COR.creme;
+  arredondado(ctx, X_CARTAO, yCartao, L - 2 * X_CARTAO, alturaCartao, 40);
+  ctx.fill();
+  let y = yCartao + 24;
+  linhas.forEach((l, i) => {
+    linhaDoCartao(ctx, i + 1, l, y);
+    y += l.altura;
+  });
+
+  y += 40;
+  ctx.fillStyle = COR.amarelo;
+  arredondado(ctx, X_INICIO, y, X_FIM - X_INICIO, 112, 56);
+  ctx.fill();
+  ctx.fillStyle = COR.texto;
+  ctx.font = `700 35px ${FONTE}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('Total', X_INICIO + 45, y + 70);
+  ctx.font = `700 60px ${FONTE}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(brl(totalDoOrcamento(d)), X_FIM - 45, y + 80);
 
   return new Promise((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error('Não foi possível gerar a imagem.'))), 'image/png'));
 }

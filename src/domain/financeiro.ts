@@ -24,8 +24,14 @@ export interface Divisao {
   taxas: number;
   recebido: number;
   material: number;
+  /** Horas × valor da hora, mas nunca mais do que sobrou da venda depois do material. */
   ganhos: number;
+  /** O que sobra depois dos ganhos. Nunca negativo. */
   lucro: number;
+  /** Quanto faltou para pagar as horas pelo valor da hora (inclui o material que a venda não cobriu). */
+  faltou: number;
+  /** Horas × valor da hora: o que a venda deveria pagar de trabalho. */
+  meta: number;
   minutos: number;
   valorHora: number;
   /** Quanto cada hora rendeu de verdade: o que sobrou depois do material e das taxas, dividido pelas horas. */
@@ -39,14 +45,18 @@ export function dividir(venda: Venda, f: Fechamento): Divisao {
   const taxas = venda.canal === 'shopee' ? Math.max(0, f.taxasCentavos) : 0;
   const recebido = cobrado - taxas;
   const material = Math.max(0, f.materialCentavos);
-  const ganhos = Math.round((Math.max(0, f.minutos) / 60) * Math.max(0, f.valorHoraCentavos));
+  const meta = Math.round((Math.max(0, f.minutos) / 60) * Math.max(0, f.valorHoraCentavos));
+  const disponivel = recebido - material;
+  const ganhos = Math.min(meta, Math.max(0, disponivel));
   return {
     cobrado,
     taxas,
     recebido,
     material,
     ganhos,
-    lucro: recebido - material - ganhos,
+    lucro: Math.max(0, disponivel - meta),
+    faltou: Math.max(0, meta - disponivel),
+    meta,
     minutos: f.minutos,
     valorHora: f.valorHoraCentavos,
     horaReal: f.minutos > 0 ? Math.round((recebido - material) / (f.minutos / 60)) : null
@@ -127,10 +137,12 @@ export interface Resumo {
   material: number;
   ganhos: number;
   lucro: number;
+  faltou: number;
+  minutos: number;
 }
 
 export function somar(divisoes: Divisao[]): Resumo {
-  const r: Resumo = { entregas: divisoes.length, cobrado: 0, taxas: 0, recebido: 0, material: 0, ganhos: 0, lucro: 0 };
+  const r: Resumo = { entregas: divisoes.length, cobrado: 0, taxas: 0, recebido: 0, material: 0, ganhos: 0, lucro: 0, faltou: 0, minutos: 0 };
   for (const d of divisoes) {
     r.cobrado += d.cobrado;
     r.taxas += d.taxas;
@@ -138,8 +150,36 @@ export function somar(divisoes: Divisao[]): Resumo {
     r.material += d.material;
     r.ganhos += d.ganhos;
     r.lucro += d.lucro;
+    r.faltou += d.faltou;
+    r.minutos += Math.max(0, d.minutos);
   }
   return r;
+}
+
+/** Quanto a hora rende por mês: (ganhos + lucro) ÷ horas. */
+export function horaDoMes(r: Pick<Resumo, 'ganhos' | 'lucro' | 'minutos'>): number | null {
+  return r.minutos > 0 ? Math.round((r.ganhos + r.lucro) / (r.minutos / 60)) : null;
+}
+
+/** Quanto falta receber das encomendas ainda não entregues que já têm valor combinado. */
+export function aReceber(vendas: Venda[]): number {
+  return vendas.reduce((s, v) => s + (v.canal === 'shopee' ? Math.max(0, v.valorCentavos) : faltaReceber(v)), 0);
+}
+
+/**
+ * Quanto a hora rende com um valor de venda: (recebido − material) ÷ horas.
+ * Serve para ver, enquanto o valor é digitado, se ele paga o tempo.
+ */
+export function horaComValor(
+  venda: Pick<Venda, 'valorCentavos' | 'canal'>,
+  quantidade: number,
+  materialCentavos: number,
+  minutos: number,
+  regras: Pick<ParamsShopee, 'mais450' | 'campanhaPct'>
+): number | null {
+  if (minutos <= 0 || venda.valorCentavos <= 0) return null;
+  const taxas = venda.canal === 'shopee' ? taxasDaShopee(venda.valorCentavos, quantidade, regras) : 0;
+  return Math.round((venda.valorCentavos - taxas - Math.max(0, materialCentavos)) / (minutos / 60));
 }
 
 interface ProjetoVenda extends ProjetoMaterial {

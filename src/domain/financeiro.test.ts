@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dividir, faltaReceber, materialDoProjeto, mesDe, mesVizinho, nomeDoMes, somar, taxasDaShopee, VENDA_VAZIA } from './financeiro.ts';
+import { aReceber, dividir, faltaReceber, horaComValor, horaDoMes, materialDoProjeto, mesDe, mesVizinho, nomeDoMes, somar, taxasDaShopee, VENDA_VAZIA } from './financeiro.ts';
 
 test('divide a venda em material, ganhos e lucro', () => {
   const d = dividir({ ...VENDA_VAZIA, valorCentavos: 12000, freteCentavos: 2200 }, { minutos: 180, valorHoraCentavos: 2500, materialCentavos: 1800, taxasCentavos: 999 });
@@ -11,10 +11,29 @@ test('divide a venda em material, ganhos e lucro', () => {
   assert.equal(d.horaReal, Math.round((12000 - 1800) / 3));
 });
 
-test('lucro negativo quando a encomenda não pagou as horas', () => {
+test('venda abaixo do calculado: ganhos param no que sobrou e o resto vira "faltou"', () => {
   const d = dividir({ ...VENDA_VAZIA, valorCentavos: 8000 }, { minutos: 240, valorHoraCentavos: 2500, materialCentavos: 1000, taxasCentavos: 0 });
-  assert.equal(d.lucro, 8000 - 1000 - 10000);
+  assert.equal(d.meta, 10000);
+  assert.equal(d.ganhos, 7000, 'nunca mais do que o recebido menos o material');
+  assert.equal(d.lucro, 0, 'lucro nunca é negativo');
+  assert.equal(d.faltou, 3000);
   assert.equal(d.horaReal, 1750);
+});
+
+test('caso real do Cavalinho: R$ 109,90 na Shopee, calculado em R$ 214,81', () => {
+  const d = dividir({ ...VENDA_VAZIA, canal: 'shopee', valorCentavos: 10990 }, { minutos: 699, valorHoraCentavos: 831, materialCentavos: 4764, taxasCentavos: 3539 });
+  assert.equal(d.recebido, 7451);
+  assert.equal(d.ganhos, 2687);
+  assert.equal(d.lucro, 0);
+  assert.equal(d.faltou, 6994);
+  assert.equal(d.ganhos + d.material + d.lucro, d.recebido, 'ganhos + material + lucro fecham com o recebido');
+});
+
+test('venda que não cobre nem o material: ganhos zero, faltou soma o material que faltou', () => {
+  const d = dividir({ ...VENDA_VAZIA, valorCentavos: 500 }, { minutos: 60, valorHoraCentavos: 1000, materialCentavos: 800, taxasCentavos: 0 });
+  assert.equal(d.ganhos, 0);
+  assert.equal(d.lucro, 0);
+  assert.equal(d.faltou, 1000 + 300);
 });
 
 test('na Shopee as taxas saem antes', () => {
@@ -70,5 +89,17 @@ test('meses', () => {
 test('soma o mês', () => {
   const f = { minutos: 60, valorHoraCentavos: 1000, materialCentavos: 500, taxasCentavos: 0 };
   const r = somar([dividir({ ...VENDA_VAZIA, valorCentavos: 3000 }, f), dividir({ ...VENDA_VAZIA, valorCentavos: 2000 }, f)]);
-  assert.deepEqual(r, { entregas: 2, cobrado: 5000, taxas: 0, recebido: 5000, material: 1000, ganhos: 2000, lucro: 2000 });
+  assert.deepEqual(r, { entregas: 2, cobrado: 5000, taxas: 0, recebido: 5000, material: 1000, ganhos: 2000, lucro: 2000, faltou: 0, minutos: 120 });
+  assert.equal(horaDoMes(r), 2000);
+});
+
+test('a receber: falta das encomendas diretas e valor cheio da Shopee', () => {
+  assert.equal(aReceber([{ ...VENDA_VAZIA, valorCentavos: 15000, freteCentavos: 2000, sinalCentavos: 5000 }, { ...VENDA_VAZIA, canal: 'shopee', valorCentavos: 9000 }]), 12000 + 9000);
+});
+
+test('hora ao vivo com o valor digitado', () => {
+  assert.equal(horaComValor({ valorCentavos: 12000, canal: 'direto' }, 1, 2000, 300, { mais450: false, campanhaPct: 0 }), 2000);
+  assert.equal(horaComValor({ valorCentavos: 12000, canal: 'direto' }, 1, 2000, 0, { mais450: false, campanhaPct: 0 }), null);
+  const naShopee = horaComValor({ valorCentavos: 10990, canal: 'shopee' }, 1, 4764, 699, { mais450: false, campanhaPct: 0 });
+  assert.equal(naShopee, Math.round((10990 - 3539 - 4764) / (699 / 60)));
 });

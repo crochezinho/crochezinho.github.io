@@ -26,7 +26,12 @@ import { CHAVES_SYNC, exportarBackup, importarBackup, lerConexao, salvarConexao,
 
 const LINK_TOKEN = 'https://github.com/settings/personal-access-tokens/new';
 
-export function Configuracoes() {
+export function Configuracoes({ secao = null }: { secao?: string | null }) {
+  useEffect(() => {
+    if (!secao) return;
+    const t = setTimeout(() => document.getElementById(`cfg-${secao}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+    return () => clearTimeout(t);
+  }, [secao]);
   const estado = useLive(async () => ({
     nome: await lerConfig('nome', ''),
     padroes: await lerPadroesCalculo(),
@@ -68,7 +73,7 @@ export function Configuracoes() {
       <h2 class="secao-titulo">Você</h2>
       <CampoNome inicial={estado.nome} />
 
-      <h2 class="secao-titulo">Calculadora</h2>
+      <h2 class="secao-titulo" id="cfg-calculadora">Calculadora</h2>
       <div class="cartao-lista">
         <div class="linha-campo">
           <div class="linha-campo-texto">
@@ -90,17 +95,17 @@ export function Configuracoes() {
         </div>
       </div>
 
-      <h2 class="secao-titulo">Embalagem dos novelos</h2>
+      <h2 class="secao-titulo" id="cfg-embalagens">Embalagem dos novelos</h2>
       <Embalagens />
 
-      <h2 class="secao-titulo">Sincronização</h2>
+      <h2 class="secao-titulo" id="cfg-sincronizacao">Sincronização</h2>
       {estado.conexao ? (
         <Conectado repo={estado.conexao.repo} ultimo={estado.ultimoSync} erro={estado.erroSync} />
       ) : (
         <Conectar />
       )}
 
-      <h2 class="secao-titulo">Backup</h2>
+      <h2 class="secao-titulo" id="cfg-backup">Backup</h2>
       <Backup ultimo={estado.backupEm} />
 
       <Instalar />

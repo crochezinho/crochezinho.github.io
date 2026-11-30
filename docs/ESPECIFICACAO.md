@@ -18,7 +18,13 @@ Princípio: **simples e intuitivo**. Na dúvida, menos toques e menos opções.
 
 ## Navegação
 
-4 abas com rótulo: **Início · Projetos · Novelos · Calcular**. Configurações numa engrenagem na Início.
+4 abas com rótulo: **Início · Projetos · Novelos · Calcular**. Cada aba tem um **⋮** no topo que abre a tela
+**Tudo** (`#/menu`): tudo o que o app tem, em seções com atalhos em grade de 4 —
+Produção (Cronômetro, Projetos, Encomendas, Clientes, Catálogo, Novo projeto) · Novelos (Meus novelos, Novo novelo,
+Combinar fios, Peso das embalagens) · Preço e venda (Calcular preço, Valor da hora, Orçamento, Taxas da Shopee,
+Embalagem de envio, Dicas para vender) · Dinheiro (Financeiro, Gastos, Anotar gasto) · App (Configurações,
+Sincronização, Backup). Nada fica escondido atrás de um formulário. As Configurações saíram da engrenagem e
+entraram no menu (`#/config/<seção>` rola até a seção).
 
 ## Telas
 
@@ -192,7 +198,7 @@ Abrir o cálculo de um projeto sempre mostra o Preço. O que foi digitado em Sho
 - Texturas dos novelos: **brilho** = estrelinhas e pontinhos de glitter; **felpudo** = bolinhas macias de pelúcia.
   Desenhos gerados por `scripts/gerar-texturas.py`.
 
-### Configurações (engrenagem na Início)
+### Configurações (no menu ⋮)
 - Nome ("Oi, Bruna"), valor/hora padrão, margem padrão, embalagem dos novelos.
 - Sincronização GitHub: repositório (`usuario/crochezinho-data` ou URL) + token fine-grained.
   Recusa repositório **público**. Status (verde/erro, "sincronizado há X"), "Sincronizar agora", "Desconectar".
@@ -218,13 +224,49 @@ Abrir o cálculo de um projeto sempre mostra o Preço. O que foi digitado em Sho
 - Fotos que nenhum projeto/novelo usa saem do aparelho (só do aparelho; no GitHub ficam): depois de sincronizar e ao
   abrir o app. As nunca enviadas esperam 1 dia, e as de um item excluído (que ainda pode voltar) ficam.
 
+### Financeiro (`#/financeiro[/AAAA-MM][/gastos]`)
+- Continua simples e por mês (a venda conta no mês da entrega). Topo: **Recebido** (já sem taxas da Shopee) com uma
+  barra dividida em **Ganhos** (com "R$ X por hora" do mês) e **Material**; **Lucro** só aparece quando existe.
+- **Ganhos = horas × valor da hora, com teto no que sobrou** (recebido − material). Venda abaixo do calculado não
+  inventa dinheiro: o que não foi pago vira a faixa **"Faltou para a sua hora"**; lucro nunca é negativo.
+  O valor da hora é o do cálculo do projeto (o padrão das Configurações só quando não há cálculo).
+- Cartão do material: **Material separado − Gastos do mês = Sobrou de material** (ou "Gastou além do material").
+- **A receber** (mês atual): o que falta das encomendas com valor combinado ainda não entregues.
+- Abas **Encomendas | Gastos**. Encomendas: entregues do mês com Material, Ganhos e Sua hora.
+  Gastos: total por categoria com barras e a lista (tocar edita; apagar com "Desfazer"); botão + "Anotar gasto".
+- **Gastos gerais** (não são de uma encomenda): valor, categoria (Fios, Embalagem, Envio, Ferramentas, Outros),
+  descrição opcional e dia (Hoje, Ontem ou outro). Tabela `gastos`, sincronizada.
+- Início: cartão do mês com Ganhos · Material · Gastos.
+
+### Valor da encomenda
+- Toda tela mostra o **combinado/vendido** quando existe; o calculado aparece como **"sugerido"**, apagado
+  (lista de projetos, caixa do topo do projeto, seletor da calculadora).
+- Folha do valor: mostra **"Sua hora fica em R$ X"** enquanto o valor é digitado (tempo cronometrado ou o estimado
+  no cálculo, já sem material e taxas), em verde ou em vermelho contra o valor da hora.
+- **Marcar como entregue sem valor anotado** abre a folha "Quanto foi a encomenda?" com "Salvar e entregar";
+  o calculado nunca vira venda em silêncio.
+
+### Catálogo (`#/catalogo`)
+- Modelos que você faz, separados dos projetos: nome, tipo, agulha, capa/foto, **preço de tabela** (por peça),
+  link da receita e anotações. Grade com foto, quantas vezes foi feito, tempo médio por peça e preço.
+- Detalhe: preço de tabela, tempo por peça, vezes feito, última venda por peça, sua hora média, receita,
+  anotações e a lista de projetos feitos. Botão **"Nova encomenda deste modelo"** (abre o formulário já preenchido).
+- Projeto → ⋮ → **"Guardar no catálogo"** (formulário preenchido com o projeto, preço = o vendido por peça) ou
+  "Ver no catálogo". Projetos concluídos que ainda não estão no catálogo aparecem em "Já feitos, fora do catálogo".
+- Tabela `modelos`, sincronizada; o projeto guarda `modeloId`.
+
+### Fotos de referência
+- Todo projeto/encomenda tem **até 15 fotos de referência** (grade de 4, "5 de 15"), escolhidas várias de uma vez.
+  Sem corte: guardadas com o lado maior em até 1400 px. Tocar abre a galeria (setas, deslizar, "Tirar esta foto"
+  com "Desfazer"). Sincronizadas como as outras fotos (`fotos/<id>.jpg`); `Projeto.fotosRef`.
+
 ### Voltar do celular
 - Folhas, ver foto e editor de foto entram no histórico: o "voltar" do Android fecha a folha em vez de sair da tela.
   Fechar por botão tira a entrada do histórico; navegar logo depois de fechar espera a saída da folha (fila no
   `router.ts`), para o "voltar" atrasado não desfazer a navegação.
 
 ## Fora do escopo
-Contador de carreiras/pontos e metas, conquistas, retrospectiva, ganhos, Nuvemshop, lista de compras,
+Contador de carreiras/pontos e metas, conquistas, retrospectiva, Nuvemshop, lista de compras,
 perfil com foto/bio, notificações push, anexo/prévia do PDF da receita (só o link), cartão de visita.
 
 ## Modelo de dados
@@ -235,3 +277,5 @@ ao abrir o app e ao receber de outro aparelho ou backup (`src/domain/migracao.ts
 com ids `<novelo>-u<n>` iguais em todo aparelho); fio com `unidadeId`, `aPesar`, `antesG`. Banco v5: projeto com
 `anotacoes` e `receitaUrl` ("" quando vazios). Campos opcionais (sem mudar banco nem pacote): `Novelo.ultimoNumero`,
 `Projeto.fiosAntesDeConcluir`, `FioDescontado.criada`.
+Banco v7 / pacote 4: tabelas `gastos` e `modelos`; projeto com `modeloId` e `fotosRef`. Um pacote 3 (sem as
+listas novas) continua sendo lido; um app antigo recusa o pacote 4 e pede para atualizar, sem sobrescrever nada.

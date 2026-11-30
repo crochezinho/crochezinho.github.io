@@ -6,14 +6,18 @@ import { useDadosCrono } from '../../app/dados.ts';
 import { href, ir, voltar } from '../../app/router.ts';
 import { Icone } from '../../components/Icone.tsx';
 import { toast } from '../../components/toast.tsx';
+import { useLive } from '../../db/hooks.ts';
+import { listarModelos } from '../../db/negocio.ts';
 import { CAPA_PADRAO, criarProjeto, editarProjeto, type CamposProjeto } from '../../db/repo.ts';
 import { agruparClientes, grafiaDaCliente } from '../../domain/clientes.ts';
 
-export function ProjetoForm({ id, cliente: clienteInicial }: { id: string | null; cliente?: string }) {
+export function ProjetoForm({ id, cliente: clienteInicial, modeloId }: { id: string | null; cliente?: string; modeloId?: string }) {
   const dados = useDadosCrono();
+  const modelos = useLive(listarModelos);
+  const modelo = modeloId ? modelos?.find((m) => m.id === modeloId) : undefined;
   const projeto = id ? dados?.projetos.find((p) => p.id === id) : undefined;
   const [campos, setCampos] = useState<CamposProjeto>({ nome: '', tipo: TIPOS[0], agulha: '', capaCor: CAPA_PADRAO, quantidade: 1, cliente: clienteInicial ?? '', entregaEm: null, fotoId: null });
-  const [carregado, setCarregado] = useState(!id);
+  const [carregado, setCarregado] = useState(!id && !modeloId);
   const nomeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -30,14 +34,19 @@ export function ProjetoForm({ id, cliente: clienteInicial }: { id: string | null
       });
       setCarregado(true);
     }
-  }, [projeto, carregado]);
+    if (!id && modelo && !carregado) {
+      setCampos((c) => ({ ...c, nome: modelo.nome, tipo: modelo.tipo || c.tipo, agulha: modelo.agulha, capaCor: modelo.capaCor, fotoId: modelo.fotoId }));
+      setCarregado(true);
+    }
+  }, [projeto, modelo, carregado]);
 
   useEffect(() => {
     if (!id) setTimeout(() => nomeRef.current?.focus(), 80);
   }, [id]);
 
-  if (id && !carregado) {
-    return <main class="tela">{dados && !projeto && <p class="texto-apagado">Projeto não encontrado.</p>}</main>;
+  if (!carregado) {
+    if (modeloId && modelos && !modelo) setCarregado(true);
+    return <main class="tela">{dados && id && !projeto && <p class="texto-apagado">Projeto não encontrado.</p>}</main>;
   }
 
   const mudar = (parte: Partial<CamposProjeto>) => setCampos((c) => ({ ...c, ...parte }));
@@ -54,7 +63,7 @@ export function ProjetoForm({ id, cliente: clienteInicial }: { id: string | null
       toast('Projeto atualizado');
       voltar(href.projeto(id));
     } else {
-      const novoId = await criarProjeto(final.nome, final);
+      const novoId = await criarProjeto(final.nome, modelo ? { ...final, modeloId: modelo.id, receitaUrl: modelo.receitaUrl } : final);
       toast('Projeto criado');
       ir(href.projeto(novoId), true);
     }
@@ -63,10 +72,10 @@ export function ProjetoForm({ id, cliente: clienteInicial }: { id: string | null
   return (
     <main class="tela tela-sem-abas anim-tela">
       <header class="cabecalho-voltar">
-        <button class="botao-voltar" aria-label="Voltar" onClick={() => voltar(id ? href.projeto(id) : href.projetos)}>
+        <button class="botao-voltar" aria-label="Voltar" onClick={() => voltar(id ? href.projeto(id) : modeloId ? href.modelo(modeloId) : href.projetos)}>
           <Icone nome="voltar" />
         </button>
-        <h1>{id ? 'Editar projeto' : clienteInicial ? `Encomenda para ${clienteInicial}` : 'Novo projeto'}</h1>
+        <h1>{id ? 'Editar projeto' : clienteInicial ? `Encomenda para ${clienteInicial}` : modelo ? 'Nova encomenda' : 'Novo projeto'}</h1>
       </header>
 
       <form onSubmit={salvar}>

@@ -40,7 +40,36 @@ export function normalizarProjeto<T>(p: T): T {
   if (typeof o.entregaEm !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.entregaEm)) o.entregaEm = null;
   if (typeof o.entregueEm !== 'number') o.entregueEm = null;
   if (typeof o.fotoId !== 'string') o.fotoId = null;
+  if (typeof o.modeloId !== 'string') o.modeloId = null;
+  o.fotosRef = Array.isArray(o.fotosRef) ? [...new Set((o.fotosRef as unknown[]).filter((x): x is string => typeof x === 'string'))] : [];
   const q = Number(o.quantidade);
   o.quantidade = Number.isFinite(q) && q >= 1 ? Math.floor(q) : 1;
+  return o as T;
+}
+
+const CATEGORIAS_GASTO = ['fios', 'embalagem', 'envio', 'ferramentas', 'outros'];
+
+export function normalizarGasto<T>(g: T): T {
+  const o = { ...(g as Solto) };
+  const v = Number(o.valorCentavos);
+  o.valorCentavos = Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0;
+  if (!CATEGORIAS_GASTO.includes(o.categoria as string)) o.categoria = 'outros';
+  if (typeof o.descricao !== 'string') o.descricao = '';
+  if (typeof o.dia !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.dia)) o.dia = new Date(Number(o.criadoEm) || 0).toISOString().slice(0, 10);
+  if (typeof o.criadoEm !== 'number') o.criadoEm = Number(o.atualizadoEm) || 0;
+  if (typeof o.excluidoEm !== 'number') o.excluidoEm = null;
+  return o as T;
+}
+
+export function normalizarModelo<T>(m: T): T {
+  const o = { ...(m as Solto) };
+  if (typeof o.nome !== 'string' || !o.nome.trim()) o.nome = 'Modelo';
+  for (const k of ['tipo', 'agulha', 'receitaUrl', 'anotacoes']) if (typeof o[k] !== 'string') o[k] = '';
+  if (typeof o.capaCor !== 'string') o.capaCor = '#C98B86';
+  if (typeof o.fotoId !== 'string') o.fotoId = null;
+  const p = Number(o.precoCentavos);
+  o.precoCentavos = o.precoCentavos === null || o.precoCentavos === undefined || !Number.isFinite(p) ? null : Math.max(0, Math.round(p));
+  if (typeof o.criadoEm !== 'number') o.criadoEm = Number(o.atualizadoEm) || 0;
+  if (typeof o.excluidoEm !== 'number') o.excluidoEm = null;
   return o as T;
 }

@@ -85,6 +85,9 @@ test('validação do pacote', () => {
   assert.throws(() => validarPacote({ ...pacote({}), novelos: 'x' }), /corrompido/);
   assert.throws(() => validarPacote(pacote({ projetos: [{ id: 1 } as unknown as R] })), /corrompido/);
   assert.ok(validarPacote(pacote({})));
+  assert.ok(validarPacote({ ...pacote({}), versao: 3 }), 'pacote antigo, sem gastos e modelos');
+  assert.throws(() => validarPacote({ ...pacote({}), gastos: 'x' }), /corrompido/);
+  assert.throws(() => validarPacote({ ...pacote({}), modelos: [{ id: 'm' }] }), /corrompido/);
 });
 
 test('base64 com acentos ida e volta', () => {
@@ -108,8 +111,11 @@ test('migração v1 → v2 de novelos e projetos', () => {
     entregaEm: null,
     entregueEm: null,
     fotoId: null,
+    modeloId: null,
+    fotosRef: [],
     quantidade: 1
   });
+  assert.deepEqual((normalizarProjeto({ fotosRef: ['a', 'a', 3, 'b'] }) as { fotosRef: string[] }).fotosRef, ['a', 'b']);
   assert.equal((normalizarProjeto({ entregaEm: '2026-11-20' }) as { entregaEm: string }).entregaEm, '2026-11-20');
   assert.equal((normalizarProjeto({ entregaEm: 'amanhã' }) as { entregaEm: null }).entregaEm, null);
   assert.equal((normalizarProjeto({ quantidade: 5 }) as { quantidade: number }).quantidade, 5);
@@ -128,4 +134,22 @@ test('migração v6: estoque antigo vira novelos físicos, igual em todo aparelh
   assert.deepEqual(normalizarNovelo(a), a);
   const b = normalizarNovelo({ ...a, estoqueG: 999 }) as unknown as { estoqueG: number };
   assert.equal(b.estoqueG, 240);
+});
+
+test('gastos e modelos: pacote remoto antigo (sem as listas) recebe os locais', () => {
+  const local = pacote({ gastos: [{ id: 'g', atualizadoEm: 5 }], modelos: [{ id: 'm', atualizadoEm: 5 }] });
+  const remoto = pacote({});
+  delete remoto.gastos;
+  delete remoto.modelos;
+  const m = mesclarPacotes(local, remoto, 9);
+  assert.equal(m.remotoMudou, true);
+  assert.deepEqual(m.pacote.gastos, [{ id: 'g', atualizadoEm: 5 }]);
+  assert.deepEqual(m.pacote.modelos, [{ id: 'm', atualizadoEm: 5 }]);
+  assert.deepEqual(m.paraLocal.gastos, []);
+});
+
+test('gastos novos do outro aparelho chegam aqui', () => {
+  const m = mesclarPacotes(pacote({}), pacote({ gastos: [{ id: 'g', atualizadoEm: 5 }] }), 9);
+  assert.deepEqual(m.paraLocal.gastos, [{ id: 'g', atualizadoEm: 5 }]);
+  assert.equal(m.remotoMudou, false);
 });

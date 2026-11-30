@@ -1,5 +1,6 @@
 import type { Unidade } from '../domain/unidades.ts';
 import type { Fechamento, Venda } from '../domain/financeiro.ts';
+import type { CategoriaGasto } from '../domain/gastos.ts';
 
 export type { Unidade };
 
@@ -81,6 +82,32 @@ export interface Projeto extends Registro {
   venda?: Venda | null;
   /** Tempo, valor da hora e material congelados no dia da entrega. */
   fechamento?: Fechamento | null;
+  /** Modelo do catálogo de onde o projeto saiu. */
+  modeloId?: Id | null;
+  /** Fotos de referência da encomenda (até 15). */
+  fotosRef?: Id[];
+}
+
+export interface Modelo extends Registro {
+  nome: string;
+  tipo: string;
+  agulha: string;
+  capaCor: string;
+  fotoId: Id | null;
+  receitaUrl: string;
+  anotacoes: string;
+  /** Preço de tabela por peça. */
+  precoCentavos: number | null;
+  criadoEm: number;
+}
+
+export interface Gasto extends Registro {
+  valorCentavos: number;
+  categoria: CategoriaGasto;
+  descricao: string;
+  /** "2026-11-28" */
+  dia: string;
+  criadoEm: number;
 }
 
 export interface Sessao extends Registro {
