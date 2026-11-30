@@ -18,13 +18,12 @@ Princípio: **simples e intuitivo**. Na dúvida, menos toques e menos opções.
 
 ## Navegação
 
-4 abas com rótulo: **Início · Projetos · Novelos · Calcular**. Cada aba tem um **⋮** no topo que abre a tela
-**Tudo** (`#/menu`): tudo o que o app tem, em seções com atalhos em grade de 4 —
+5 abas com rótulo: **Início · Projetos · Novelos · Calcular · Mais**. **Mais** abre a tela **Tudo** (`#/menu`),
+com a engrenagem das Configurações no topo e tudo o que o app tem em seções com atalhos em grade de 4 —
 Produção (Cronômetro, Projetos, Encomendas, Clientes, Catálogo, Novo projeto) · Novelos (Meus novelos, Novo novelo,
 Combinar fios, Peso das embalagens) · Preço e venda (Calcular preço, Valor da hora, Orçamento, Taxas da Shopee,
 Embalagem de envio, Dicas para vender) · Dinheiro (Financeiro, Gastos, Anotar gasto) · App (Configurações,
-Sincronização, Backup). Nada fica escondido atrás de um formulário. As Configurações saíram da engrenagem e
-entraram no menu (`#/config/<seção>` rola até a seção).
+Sincronização, Backup). Nada fica escondido atrás de um formulário. `#/config/<seção>` rola até a seção.
 
 ## Telas
 
@@ -198,7 +197,7 @@ Abrir o cálculo de um projeto sempre mostra o Preço. O que foi digitado em Sho
 - Texturas dos novelos: **brilho** = estrelinhas e pontinhos de glitter; **felpudo** = bolinhas macias de pelúcia.
   Desenhos gerados por `scripts/gerar-texturas.py`.
 
-### Configurações (no menu ⋮)
+### Configurações (aba Mais)
 - Nome ("Oi, Bruna"), valor/hora padrão, margem padrão, embalagem dos novelos.
 - Sincronização GitHub: repositório (`usuario/crochezinho-data` ou URL) + token fine-grained.
   Recusa repositório **público**. Status (verde/erro, "sincronizado há X"), "Sincronizar agora", "Desconectar".

@@ -9,7 +9,7 @@
 .cabecalho-texto {
   min-width: 0;
 }
-.botao-menu {
+.botao-config {
   background: var(--superficie);
   color: var(--texto);
   box-shadow: var(--sombra-cartao);

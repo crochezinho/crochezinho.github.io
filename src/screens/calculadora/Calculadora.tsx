@@ -1,4 +1,3 @@
-import { BotaoMenu } from '../../components/BotaoMenu.tsx';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Capa } from '../../components/Capa.tsx';
 import { useDadosCrono } from '../../app/dados.ts';
@@ -293,14 +292,11 @@ export function Calculadora({ projetoIdRota }: { projetoIdRota: string | null })
 
       <header class="cabecalho">
         <h1 class="titulo-grande">Calcular preço</h1>
-        <span class="cabecalho-lado">
-          {podeRecomecar && (
-            <button class="botao-texto" onClick={recomecar}>
-              {projeto ? 'Descartar alterações' : 'Limpar'}
-            </button>
-          )}
-          <BotaoMenu />
-        </span>
+        {podeRecomecar && (
+          <button class="botao-texto" onClick={recomecar}>
+            {projeto ? 'Descartar alterações' : 'Limpar'}
+          </button>
+        )}
       </header>
 
       <button class="contexto" onClick={() => setTrocando(true)}>

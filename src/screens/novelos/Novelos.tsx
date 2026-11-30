@@ -1,4 +1,3 @@
-import { BotaoMenu } from '../../components/BotaoMenu.tsx';
 import { useState } from 'preact/hooks';
 import { Capa } from '../../components/Capa.tsx';
 import { href, ir } from '../../app/router.ts';
@@ -39,7 +38,6 @@ export function Novelos({ escolher = false }: { escolher?: boolean }) {
             </p>
           )}
         </div>
-        <BotaoMenu />
       </header>
 
       {novelos.length === 0 ? (

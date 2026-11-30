@@ -5,7 +5,8 @@ const abas: { nome: Aba; rotulo: string; icone: NomeIcone; destino: string }[] =
   { nome: 'inicio', rotulo: 'Início', icone: 'inicio', destino: href.inicio },
   { nome: 'projetos', rotulo: 'Projetos', icone: 'projetos', destino: href.projetos },
   { nome: 'novelos', rotulo: 'Novelos', icone: 'novelos', destino: href.novelos },
-  { nome: 'calcular', rotulo: 'Calcular', icone: 'calcular', destino: href.calcular }
+  { nome: 'calcular', rotulo: 'Calcular', icone: 'calcular', destino: href.calcular },
+  { nome: 'menu', rotulo: 'Mais', icone: 'tudo', destino: href.menu }
 ];
 
 export function BottomNav({ atual }: { atual: Aba }) {

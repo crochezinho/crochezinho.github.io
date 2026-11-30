@@ -1,4 +1,3 @@
-import { BotaoMenu } from '../../components/BotaoMenu.tsx';
 import { useState } from 'preact/hooks';
 import { Capa } from '../../components/Capa.tsx';
 import { useDadosCrono } from '../../app/dados.ts';
@@ -84,10 +83,7 @@ export function Projetos() {
     <main class="tela anim-tela">
       <header class="cabecalho">
         <h1 class="titulo-grande">Projetos</h1>
-        <span class="cabecalho-lado">
-          <span class="contador">{projetos.length}</span>
-          <BotaoMenu />
-        </span>
+        <span class="contador">{projetos.length}</span>
       </header>
 
       {projetos.length > 0 && (

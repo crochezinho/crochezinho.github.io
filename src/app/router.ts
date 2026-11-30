@@ -25,7 +25,7 @@ export type Rota =
 export type AbaFinanceiro = 'encomendas' | 'gastos';
 const MES = /^\d{4}-\d{2}$/;
 
-export const ABAS = ['inicio', 'projetos', 'novelos', 'calcular'] as const;
+export const ABAS = ['inicio', 'projetos', 'novelos', 'calcular', 'menu'] as const;
 export type Aba = (typeof ABAS)[number];
 
 export function lerRota(hash: string = location.hash): Rota {

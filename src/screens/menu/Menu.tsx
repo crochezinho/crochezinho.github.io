@@ -1,4 +1,4 @@
-import { href, ir, voltar } from '../../app/router.ts';
+import { href, ir } from '../../app/router.ts';
 import { Icone, type NomeIcone } from '../../components/Icone.tsx';
 import { salvarConfig } from '../../db/repo.ts';
 import { irParaAba } from '../calculadora/AbasCalcular.tsx';
@@ -79,11 +79,11 @@ const SECOES: { titulo: string; tom: Tom; itens: Item[] }[] = [
 
 export function Menu() {
   return (
-    <main class="tela tela-sem-abas anim-tela menu-tudo">
+    <main class="tela anim-tela menu-tudo">
       <header class="cabecalho menu-tudo-topo">
         <h1 class="titulo-grande">Tudo</h1>
-        <button class="botao-voltar" aria-label="Fechar o menu" onClick={() => voltar(href.inicio)}>
-          <Icone nome="fechar" />
+        <button class="botao-voltar botao-config" aria-label="Configurações" onClick={() => ir(href.config)}>
+          <Icone nome="engrenagem" />
         </button>
       </header>
 

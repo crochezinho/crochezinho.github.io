@@ -143,6 +143,19 @@ const caminhos = {
       <path d="M19.5 12a7.5 7.5 0 0 1-13.2 4.8L4.5 15M19.5 4.5V9H15M4.5 19.5V15H9" />
     </>
   ),
+  tudo: (
+    <>
+      <circle cx="6" cy="6" r="1.6" />
+      <circle cx="12" cy="6" r="1.6" />
+      <circle cx="18" cy="6" r="1.6" />
+      <circle cx="6" cy="12" r="1.6" />
+      <circle cx="12" cy="12" r="1.6" />
+      <circle cx="18" cy="12" r="1.6" />
+      <circle cx="6" cy="18" r="1.6" />
+      <circle cx="12" cy="18" r="1.6" />
+      <circle cx="18" cy="18" r="1.6" />
+    </>
+  ),
   baixar: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />,
   foto: (
     <>

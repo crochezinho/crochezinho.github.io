@@ -1,4 +1,3 @@
-import { BotaoMenu } from '../../components/BotaoMenu.tsx';
 import { useDadosCrono, projetoDaVez } from '../../app/dados.ts';
 import { Capa } from '../../components/Capa.tsx';
 import { diaMes, haQuanto } from '../../app/datas.ts';
@@ -91,7 +90,6 @@ export function Inicio() {
           <p class="data">{diaMes(agora)}</p>
           <h1 class="titulo-grande">{nome ? `Oi, ${nome}` : 'Oi!'}</h1>
         </div>
-        <BotaoMenu />
       </header>
 
       <Lembrete seguranca={seguranca} temDados={projetos.length > 0} agora={agora} />
