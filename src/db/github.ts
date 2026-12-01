@@ -1,4 +1,5 @@
 import { base64ParaTexto, textoParaBase64, validarPacote, type Pacote } from '../domain/sync.ts';
+import { tipoPelosBytes } from '../domain/arquivos.ts';
 
 export interface ConexaoGitHub {
   repo: string;
@@ -114,6 +115,6 @@ export async function baixarFoto(c: ConexaoGitHub, id: string): Promise<Blob | n
   const resp = await chamar(c, caminhoFoto(id), { headers: { Accept: 'application/vnd.github.raw' } });
   if (resp.status === 404) return null;
   if (!resp.ok) throw new ErroGitHub(`O GitHub respondeu com erro ${resp.status} ao baixar uma foto.`, resp.status);
-  const b = await resp.blob();
-  return b.type === 'image/jpeg' ? b : new Blob([b], { type: 'image/jpeg' });
+  const dados = new Uint8Array(await resp.arrayBuffer());
+  return new Blob([dados], { type: tipoPelosBytes(dados) });
 }

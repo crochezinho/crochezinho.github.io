@@ -20,6 +20,8 @@ export type Rota =
   | { nome: 'modelo'; id: string }
   | { nome: 'modeloForm'; id: string | null; projetoId?: string }
   | { nome: 'menu' }
+  | { nome: 'estudio'; nova: boolean }
+  | { nome: 'arte'; id: string }
   | { nome: 'config'; secao: string | null };
 
 export type AbaFinanceiro = 'encomendas' | 'gastos';
@@ -74,6 +76,9 @@ export function lerRota(hash: string = location.hash): Rota {
       return { nome: 'catalogo' };
     case 'menu':
       return { nome: 'menu' };
+    case 'estudio':
+      if (partes[1] && partes[1] !== 'nova') return { nome: 'arte', id: partes[1] };
+      return { nome: 'estudio', nova: partes[1] === 'nova' };
     case 'config':
       return { nome: 'config', secao: partes[1] ?? null };
     default:
@@ -109,6 +114,9 @@ export const href = {
   modeloDoProjeto: (projetoId: string) => `#/catalogo/novo/de/${projetoId}`,
   editarModelo: (id: string) => `#/catalogo/${id}/editar`,
   menu: '#/menu',
+  estudio: '#/estudio',
+  novaArte: '#/estudio/nova',
+  arte: (id: string) => `#/estudio/${id}`,
   config: '#/config',
   configSecao: (secao: string) => `#/config/${secao}`
 };

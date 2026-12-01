@@ -58,6 +58,14 @@ const SECOES: { titulo: string; tom: Tom; itens: Item[] }[] = [
     ]
   },
   {
+    titulo: 'Criar',
+    tom: 'rosa',
+    itens: [
+      { rotulo: 'Estúdio', icone: 'pincel', ir: () => ir(href.estudio) },
+      { rotulo: 'Nova arte', icone: 'mais', ir: () => ir(href.novaArte) }
+    ]
+  },
+  {
     titulo: 'Dinheiro',
     tom: 'lavanda',
     itens: [

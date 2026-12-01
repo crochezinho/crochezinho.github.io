@@ -61,6 +61,31 @@ export function normalizarGasto<T>(g: T): T {
   return o as T;
 }
 
+export function normalizarArte<T>(a: T): T {
+  const o = { ...(a as Solto) };
+  if (typeof o.nome !== 'string' || !o.nome.trim()) o.nome = 'Arte';
+  const p = (o.pagina && typeof o.pagina === 'object' ? o.pagina : {}) as Solto;
+  o.pagina = {
+    largura: Number(p.largura) > 0 ? Number(p.largura) : 1080,
+    altura: Number(p.altura) > 0 ? Number(p.altura) : 1080,
+    fundo: typeof p.fundo === 'string' ? p.fundo : '#ffffff',
+    elementos: Array.isArray(p.elementos) ? (p.elementos as Solto[]).filter((e) => e && typeof e.id === 'string' && typeof e.tipo === 'string') : []
+  };
+  if (typeof o.criadoEm !== 'number') o.criadoEm = Number(o.atualizadoEm) || 0;
+  if (typeof o.excluidoEm !== 'number') o.excluidoEm = null;
+  return o as T;
+}
+
+export function normalizarRecurso<T>(r: T): T {
+  const o = { ...(r as Solto) };
+  if (typeof o.nome !== 'string') o.nome = 'Marca';
+  if (!(Number(o.largura) > 0)) o.largura = 512;
+  if (!(Number(o.altura) > 0)) o.altura = 512;
+  if (typeof o.criadoEm !== 'number') o.criadoEm = Number(o.atualizadoEm) || 0;
+  if (typeof o.excluidoEm !== 'number') o.excluidoEm = null;
+  return o as T;
+}
+
 export function normalizarModelo<T>(m: T): T {
   const o = { ...(m as Solto) };
   if (typeof o.nome !== 'string' || !o.nome.trim()) o.nome = 'Modelo';

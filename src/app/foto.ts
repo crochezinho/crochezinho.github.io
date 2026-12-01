@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { guardarFoto, obterFoto } from '../db/sync.ts';
 import { tamanhoFinal, type Retangulo } from '../domain/corte.ts';
+import { LIMITE_GIF_BYTES } from '../domain/arquivos.ts';
 
 const LARGURA_MAX = 1200;
 const QUALIDADE = 0.82;
@@ -59,6 +60,10 @@ const LADO_REFERENCIA = 1400;
 
 /** Foto de referência: mantém a proporção original, sem corte, com o lado maior em até 1400 px. */
 export async function prepararReferencia(foto: Blob): Promise<Blob> {
+  if (foto.type === 'image/gif') {
+    if (foto.size > LIMITE_GIF_BYTES) throw new Error(`GIF grande demais (até ${LIMITE_GIF_BYTES / 1024 / 1024} MB).`);
+    return foto;
+  }
   const origem = await abrirImagem(foto);
   const escala = Math.min(1, LADO_REFERENCIA / Math.max(origem.width, origem.height));
   const [canvas, ctx] = novaTela(Math.max(1, Math.round(origem.width * escala)), Math.max(1, Math.round(origem.height * escala)));
@@ -70,6 +75,39 @@ export async function prepararReferencia(foto: Blob): Promise<Blob> {
 }
 
 export const lerFoto = (id: string): Promise<Blob | null> => obterFoto(id);
+
+const LADO_ARTE = 2400;
+
+/**
+ * Imagem para o Estúdio: GIF entra como está; PNG e WebP continuam PNG (mantém a transparência);
+ * o resto vira JPEG. O lado maior fica em até 2400 px.
+ */
+export async function prepararImagemArte(arquivo: Blob): Promise<{ blob: Blob; largura: number; altura: number }> {
+  const bitmap = await createImageBitmap(arquivo).catch(() => {
+    throw new Error('Não deu para abrir essa imagem. Tente outra.');
+  });
+  const largura = bitmap.width;
+  const altura = bitmap.height;
+  if (arquivo.type === 'image/gif') {
+    bitmap.close();
+    if (arquivo.size > LIMITE_GIF_BYTES) throw new Error(`GIF grande demais (até ${LIMITE_GIF_BYTES / 1024 / 1024} MB).`);
+    return { blob: arquivo, largura, altura };
+  }
+  const escala = Math.min(1, LADO_ARTE / Math.max(largura, altura));
+  const [canvas, ctx] = novaTela(Math.max(1, Math.round(largura * escala)), Math.max(1, Math.round(altura * escala)));
+  const transparente = arquivo.type === 'image/png' || arquivo.type === 'image/webp';
+  if (!transparente) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const tipo = transparente ? 'image/png' : 'image/jpeg';
+  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, tipo, QUALIDADE));
+  if (!blob) throw new Error('Não foi possível preparar a imagem.');
+  return { blob, largura: canvas.width, altura: canvas.height };
+}
 
 const enderecos = new Map<string, Promise<string | null>>();
 

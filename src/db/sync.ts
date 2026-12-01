@@ -1,9 +1,9 @@
 import { VERSAO_PACOTE, ehConfigSincronizada, mesclarPacotes, validarPacote, type Pacote } from '../domain/sync.ts';
-import { normalizarGasto, normalizarModelo, normalizarNovelo, normalizarProjeto } from '../domain/migracao.ts';
+import { normalizarArte, normalizarGasto, normalizarModelo, normalizarNovelo, normalizarProjeto, normalizarRecurso } from '../domain/migracao.ts';
 import { db, novoId } from './db.ts';
 import { ErroGitHub, baixarFoto, enviarFoto, gravarRemoto, lerRemoto, testarConexao, type ConexaoGitHub } from './github.ts';
 import { lerConfig, salvarConfig, apagarConfig } from './repo.ts';
-import type { Gasto, Modelo, Novelo, Projeto, Sessao } from './types.ts';
+import type { Arte, Gasto, Modelo, Novelo, Projeto, Recurso, Sessao } from './types.ts';
 
 type PacoteApp = Pacote<Projeto, Sessao, Novelo, Gasto, Modelo>;
 
@@ -17,13 +17,15 @@ export const CHAVES_SYNC = {
 };
 
 export async function montarPacote(): Promise<PacoteApp> {
-  const [projetos, sessoes, novelos, config, gastos, modelos] = await Promise.all([
+  const [projetos, sessoes, novelos, config, gastos, modelos, artes, recursos] = await Promise.all([
     db.projetos.toArray(),
     db.sessoes.toArray(),
     db.novelos.toArray(),
     db.config.toArray(),
     db.gastos.toArray(),
-    db.modelos.toArray()
+    db.modelos.toArray(),
+    db.artes.toArray(),
+    db.recursos.toArray()
   ]);
   return {
     app: 'crochezinho',
@@ -34,7 +36,9 @@ export async function montarPacote(): Promise<PacoteApp> {
     novelos,
     config: config.filter((c) => ehConfigSincronizada(c.chave)),
     gastos,
-    modelos
+    modelos,
+    artes,
+    recursos
   };
 }
 
@@ -46,14 +50,18 @@ async function mesclarComLocal(remoto: PacoteApp | null) {
   const novelos = m.paraLocal.novelos.map(normalizarNovelo);
   const gastos = m.paraLocal.gastos.map(normalizarGasto);
   const modelos = m.paraLocal.modelos.map(normalizarModelo);
-  if (projetos.length || sessoes.length || novelos.length || config.length || gastos.length || modelos.length) {
-    await db.transaction('rw', [db.projetos, db.sessoes, db.novelos, db.config, db.gastos, db.modelos], async () => {
+  const artes = (m.paraLocal.artes as Arte[]).map(normalizarArte);
+  const recursos = (m.paraLocal.recursos as Recurso[]).map(normalizarRecurso);
+  if (projetos.length || sessoes.length || novelos.length || config.length || gastos.length || modelos.length || artes.length || recursos.length) {
+    await db.transaction('rw', [db.projetos, db.sessoes, db.novelos, db.config, db.gastos, db.modelos, db.artes, db.recursos], async () => {
       await db.projetos.bulkPut(projetos);
       await db.sessoes.bulkPut(sessoes);
       await db.novelos.bulkPut(novelos);
       await db.config.bulkPut(config);
       await db.gastos.bulkPut(gastos);
       await db.modelos.bulkPut(modelos);
+      await db.artes.bulkPut(artes);
+      await db.recursos.bulkPut(recursos);
     });
   }
   return m;
@@ -102,7 +110,7 @@ async function executar(tentativa = 1): Promise<ResultadoSync> {
     await apagarConfig(CHAVES_SYNC.erro);
     await limparFotosOrfas().catch(() => 0);
     const p = m.paraLocal;
-    return { ok: true, recebidos: p.projetos.length + p.sessoes.length + p.novelos.length + p.config.length + p.gastos.length + p.modelos.length, enviou: m.remotoMudou };
+    return { ok: true, recebidos: p.projetos.length + p.sessoes.length + p.novelos.length + p.config.length + p.gastos.length + p.modelos.length + p.artes.length + p.recursos.length, enviou: m.remotoMudou };
   } catch (e) {
     if (e instanceof ErroGitHub && e.status === 409 && tentativa < 3) return executar(tentativa + 1);
     const erro = e instanceof Error ? e.message : 'Erro desconhecido ao sincronizar.';
@@ -111,9 +119,15 @@ async function executar(tentativa = 1): Promise<ResultadoSync> {
   }
 }
 
-/** Fotos citadas por algum registro: capa de projeto, novelo e modelo, e as fotos de referência das encomendas. */
+/** Arquivos citados por algum registro: capas, fotos de referência, biblioteca da marca e imagens das artes. */
 async function fotosCitadas(soAtivos: boolean): Promise<Set<string>> {
-  const [projetos, novelos, modelos] = await Promise.all([db.projetos.toArray(), db.novelos.toArray(), db.modelos.toArray()]);
+  const [projetos, novelos, modelos, recursos, artes] = await Promise.all([
+    db.projetos.toArray(),
+    db.novelos.toArray(),
+    db.modelos.toArray(),
+    db.recursos.toArray(),
+    db.artes.toArray()
+  ]);
   const ids = new Set<string>();
   for (const r of [...projetos, ...novelos, ...modelos]) {
     if (soAtivos && r.excluidoEm) continue;
@@ -122,6 +136,11 @@ async function fotosCitadas(soAtivos: boolean): Promise<Set<string>> {
   for (const p of projetos) {
     if (soAtivos && p.excluidoEm) continue;
     for (const id of p.fotosRef ?? []) ids.add(id);
+  }
+  for (const r of recursos) if (!(soAtivos && r.excluidoEm) && r.fotoId) ids.add(r.fotoId);
+  for (const a of artes) {
+    if (soAtivos && a.excluidoEm) continue;
+    for (const e of a.pagina?.elementos ?? []) if ((e.tipo === 'imagem' || e.tipo === 'svg') && e.fotoId) ids.add(e.fotoId);
   }
   return ids;
 }

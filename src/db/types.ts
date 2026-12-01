@@ -1,6 +1,7 @@
 import type { Unidade } from '../domain/unidades.ts';
 import type { Fechamento, Venda } from '../domain/financeiro.ts';
 import type { CategoriaGasto } from '../domain/gastos.ts';
+import type { Pagina } from '../estudio/tipos.ts';
 
 export type { Unidade };
 
@@ -98,6 +99,22 @@ export interface Modelo extends Registro {
   anotacoes: string;
   /** Preço de tabela por peça. */
   precoCentavos: number | null;
+  criadoEm: number;
+}
+
+/** Uma arte do Estúdio. */
+export interface Arte extends Registro {
+  nome: string;
+  pagina: Pagina;
+  criadoEm: number;
+}
+
+/** Item da biblioteca da marca (SVG). O arquivo fica guardado como as fotos. */
+export interface Recurso extends Registro {
+  nome: string;
+  fotoId: Id;
+  largura: number;
+  altura: number;
   criadoEm: number;
 }
 

@@ -261,8 +261,30 @@ Abrir o cálculo de um projeto sempre mostra o Preço. O que foi digitado em Sho
 
 ### Fotos de referência
 - Todo projeto/encomenda tem **até 15 fotos de referência** (grade de 4, "5 de 15"), escolhidas várias de uma vez.
-  Sem corte: guardadas com o lado maior em até 1400 px. Tocar abre a galeria (setas, deslizar, "Tirar esta foto"
+  Sem corte: guardadas com o lado maior em até 1400 px. **GIF** entra como está (até 8 MB) e continua animado. Tocar abre a galeria (setas, deslizar, "Tirar esta foto"
   com "Desfazer"). Sincronizadas como as outras fotos (`fotos/<id>.jpg`); `Projeto.fotosRef`.
+
+### Estúdio (`#/estudio`, editor em `#/estudio/<id>`)
+- Editor de artes no estilo Canva, pensado para o computador (funciona no celular com as ferramentas embaixo).
+  Entrada pela aba Mais → Criar → Estúdio / Nova arte.
+- Formatos: post quadrado, retrato, stories, foto da Shopee, paisagem, etiqueta 10 × 15, cartão 9 × 5, tag 5 × 9, A4 e
+  tamanho livre (50 a 8000 px). Dá para trocar o tamanho e o fundo depois.
+- Elementos: texto (título, subtítulo, corpo; fontes Fredoka, Quicksand, Nunito e Georgia, peso, tamanho, cor,
+  alinhamento, entrelinha, espaço entre letras, maiúsculas), formas (retângulo com cantos, círculo, triângulo, linha;
+  preenchimento e borda), imagens (PNG mantém transparência, JPG, WebP, GIF; preencher/inteira, cantos, espelhar) e
+  **SVG da marca** (biblioteca própria; pode ser pintado de uma cor só ou ficar com as cores originais).
+- Tela: arrastar com guias que grudam nas bordas e no centro da página e dos outros elementos (Alt solta), alças de
+  tamanho (imagem e SVG mantêm a proporção; Shift troca), girar (gruda nos ângulos retos; Shift de 15 em 15°),
+  duplo clique edita o texto direto na arte, zoom (Ctrl + roda ou botões; clique no % ajusta à tela).
+- Painéis: Elementos, Marca (SVGs e cores da marca, que aparecem em todos os seletores de cor), Imagens (enviar ou
+  usar fotos do app), Modelos e Camadas (ordem, esconder, travar). Propriedades à direita; sem nada selecionado,
+  tamanho e fundo da página.
+- Desfazer/refazer (até 100 passos), atalhos (Ctrl+Z, Ctrl+Shift+Z, Ctrl+D, Ctrl+C/V, setas, Delete, [ ], Enter).
+- Salva sozinho. Exporta PNG ou JPG no tamanho real (o mesmo desenho da tela) ou compartilha no celular.
+- **Modelos prontos**: `src/estudio/modelosProntos.ts` (`MODELOS_PRONTOS`, vazio por enquanto). Cada modelo é uma
+  página comum; ao usar, vira uma arte nova toda editável.
+- Dados: tabelas `artes` (nome + página com os elementos) e `recursos` (SVGs da marca); config `marca.cores`.
+  Imagens e SVGs ficam como as fotos (`fotos/<id>.jpg` no GitHub; o tipo real é lido pelos primeiros bytes).
 
 ### Voltar do celular
 - Folhas, ver foto e editor de foto entram no histórico: o "voltar" do Android fecha a folha em vez de sair da tela.
@@ -281,5 +303,5 @@ ao abrir o app e ao receber de outro aparelho ou backup (`src/domain/migracao.ts
 com ids `<novelo>-u<n>` iguais em todo aparelho); fio com `unidadeId`, `aPesar`, `antesG`. Banco v5: projeto com
 `anotacoes` e `receitaUrl` ("" quando vazios). Campos opcionais (sem mudar banco nem pacote): `Novelo.ultimoNumero`,
 `Projeto.fiosAntesDeConcluir`, `FioDescontado.criada`.
-Banco v7 / pacote 4: tabelas `gastos` e `modelos`; projeto com `modeloId` e `fotosRef`. Um pacote 3 (sem as
+Banco v8 / pacote 4: tabelas `gastos`, `modelos`, `artes` e `recursos`; projeto com `modeloId` e `fotosRef`. Um pacote 3 (sem as
 listas novas) continua sendo lido; um app antigo recusa o pacote 4 e pede para atualizar, sem sobrescrever nada.

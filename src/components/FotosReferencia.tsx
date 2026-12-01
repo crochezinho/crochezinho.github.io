@@ -32,18 +32,20 @@ export function FotosReferencia({ projeto }: { projeto: Projeto }) {
     setEnviando(usar.length);
     const ids: string[] = [];
     let falhas = 0;
+    let motivo = '';
     for (const f of usar) {
       try {
         ids.push(await salvarFoto(await prepararReferencia(f)));
-      } catch {
+      } catch (err) {
         falhas++;
+        motivo = (err as Error).message;
       }
       setEnviando((n) => Math.max(0, n - 1));
     }
     const sobraram = (await adicionarFotosRef(projeto.id, ids)) + (lista.length - usar.length);
     setEnviando(0);
     if (sobraram > 0) toast(`Cabem ${LIMITE_FOTOS_REF} fotos. ${sobraram === 1 ? '1 ficou de fora' : `${sobraram} ficaram de fora`}.`);
-    else if (falhas > 0) toast(falhas === 1 ? 'Uma foto não abriu.' : `${falhas} fotos não abriram.`);
+    else if (falhas > 0) toast(falhas === 1 ? motivo || 'Uma foto não abriu.' : `${falhas} fotos não entraram. ${motivo}`);
     else toast(ids.length === 1 ? 'Foto adicionada' : `${ids.length} fotos adicionadas`);
   };
 

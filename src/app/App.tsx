@@ -20,6 +20,8 @@ import { Catalogo } from '../screens/catalogo/Catalogo.tsx';
 import { ModeloDetalhe } from '../screens/catalogo/ModeloDetalhe.tsx';
 import { ModeloForm } from '../screens/catalogo/ModeloForm.tsx';
 import { Menu } from '../screens/menu/Menu.tsx';
+import { Estudio } from '../screens/estudio/Estudio.tsx';
+import { Editor } from '../screens/estudio/Editor.tsx';
 import { AindaCrochetando } from './AindaCrochetando.tsx';
 import { SyncAutomatico } from './SyncAutomatico.tsx';
 import { ABAS, useRota, type Aba } from './router.ts';
@@ -48,6 +50,8 @@ export function App() {
       {rota.nome === 'modelo' && <ModeloDetalhe key={rota.id} id={rota.id} />}
       {rota.nome === 'modeloForm' && <ModeloForm key={`${rota.id ?? 'novo'}-${rota.projetoId ?? ''}`} id={rota.id} projetoId={rota.projetoId} />}
       {rota.nome === 'menu' && <Menu />}
+      {rota.nome === 'estudio' && <Estudio nova={rota.nova} />}
+      {rota.nome === 'arte' && <Editor key={rota.id} id={rota.id} />}
       {rota.nome === 'config' && <Configuracoes secao={rota.secao} />}
 
       {(ABAS as readonly string[]).includes(rota.nome) && <BottomNav atual={rota.nome as Aba} />}
