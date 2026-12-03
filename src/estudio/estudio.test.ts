@@ -110,3 +110,35 @@ test('desfazer e refazer', () => {
   for (let i = 0; i < 5; i++) cheio = registrar(cheio, i, 3);
   assert.deepEqual(cheio.passado, [2, 3, 4]);
 });
+
+import { arquivosDaPagina, lerPacoteModelos, remapearPagina } from './pacoteModelos.ts';
+import type { Pagina } from './tipos.ts';
+
+const paginaComMarca = (): Pagina => ({
+  largura: 1080,
+  altura: 1080,
+  fundo: '#fff',
+  elementos: [
+    forma({ id: 'a' }),
+    { id: 'img', tipo: 'imagem', fotoId: 'f1', ajuste: 'cobrir', raio: 0, x: 0, y: 0, w: 10, h: 10, rot: 0, opacidade: 1 },
+    { id: 'logo', tipo: 'svg', recursoId: 'r1', fotoId: 'f2', cor: null, x: 0, y: 0, w: 10, h: 10, rot: 0, opacidade: 1 }
+  ]
+});
+const dado = 'data:image/png;base64,AAAA';
+
+test('arquivo de modelos: lista os arquivos e troca os ids ao importar', () => {
+  assert.deepEqual(arquivosDaPagina(paginaComMarca()), { fotos: ['f1', 'f2'], recursos: ['r1'] });
+  const nova = remapearPagina(paginaComMarca(), new Map([['f1', 'n1'], ['f2', 'n2']]), new Map([['r1', 'nr1']]));
+  const [, img, logo] = nova.elementos;
+  assert.equal(img.tipo === 'imagem' && img.fotoId, 'n1');
+  assert.deepEqual(logo.tipo === 'svg' && [logo.fotoId, logo.recursoId], ['n2', 'nr1']);
+});
+
+test('arquivo de modelos: valida antes de importar', () => {
+  const bom = { app: 'crochezinho-modelos', versao: 1, modelos: [{ nome: 'Post', pagina: paginaComMarca() }], arquivos: { f1: dado, f2: dado }, recursos: { r1: { nome: 'Logo', largura: 10, altura: 4, fotoId: 'f2' } } };
+  assert.equal(lerPacoteModelos(bom).modelos.length, 1);
+  assert.throws(() => lerPacoteModelos({ app: 'outro' }), /não é um arquivo de modelos/);
+  assert.throws(() => lerPacoteModelos({ ...bom, modelos: [] }), /nenhum modelo/);
+  assert.throws(() => lerPacoteModelos({ ...bom, arquivos: { f2: dado } }), /1 imagem/);
+  assert.throws(() => lerPacoteModelos({ ...bom, arquivos: { f1: dado, f2: 'http://x' } }), /corrompido/);
+});

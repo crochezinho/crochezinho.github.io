@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import { PALETA, TEXTURAS, corValida, estiloCapa, hexParaHsl, hslParaHex, type Hsl } from '../app/capa.ts';
+import { PALETA, TEXTURAS, corValida, corClara, estiloCapa, hexParaHsl, hslParaHex, type Hsl } from '../app/capa.ts';
 import { lerFoto, salvarFoto } from '../app/foto.ts';
 import type { Textura } from '../db/types.ts';
 import { Capa } from './Capa.tsx';
@@ -193,7 +193,7 @@ function Amostra({ cor, ativa, aoEscolher }: { cor: string; ativa: boolean; aoEs
       aria-checked={ativa}
       aria-label={cor}
       class={'paleta-cor' + (ativa ? ' ativa' : '')}
-      style={{ background: cor, color: hexParaHsl(cor).l > 72 ? 'var(--texto)' : '#fff' }}
+      style={{ background: cor, color: corClara(cor) ? 'var(--texto)' : '#fff' }}
       onClick={aoEscolher}
     >
       {ativa && <Icone nome="check" tamanho={16} espessura={3} />}
@@ -226,7 +226,7 @@ function PainelCor({ valor, aoMudar, semPaleta = false }: { valor: string; aoMud
             aria-checked={c === valor}
             aria-label={c}
             class={'paleta-cor' + (c === valor ? ' ativa' : '')}
-            style={{ background: c, color: hexParaHsl(c).l > 72 ? 'var(--texto)' : '#fff' }}
+            style={{ background: c, color: corClara(c) ? 'var(--texto)' : '#fff' }}
             onClick={() => escolherDaPaleta(c)}
           >
             {c === valor && <Icone nome="check" tamanho={16} espessura={3} />}

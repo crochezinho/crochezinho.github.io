@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import type { Textura } from '../db/types.ts';
-import { BRILHO, FELPUDO, FELPUDO_VOLUME } from './texturas.ts';
+import { BRILHO } from './texturas.ts';
 
 export const TEXTURAS: { valor: Textura; nome: string }[] = [
   { valor: 'liso', nome: 'Liso' },
@@ -49,6 +49,9 @@ export function hexParaHsl(hex: string): Hsl {
   return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 
+/** Cor clara o bastante para texto/ícone branco sumir em cima dela. */
+export const corClara = (cor: string): boolean => hexParaHsl(cor).l > 72;
+
 export function hslParaHex({ h, s, l }: Hsl): string {
   const S = Math.min(100, Math.max(0, s)) / 100;
   const L = Math.min(100, Math.max(0, l)) / 100;
@@ -64,7 +67,8 @@ export function hslParaHex({ h, s, l }: Hsl): string {
 const CAMADAS: Record<Textura, string> = {
   liso: '',
   brilho: `url("${BRILHO}") 0 0 / 64px 64px, `,
-  felpudo: `url("${FELPUDO}") 0 0 / 48px 48px, url("${FELPUDO_VOLUME}") 0 0 / 64px 64px, `
+  // Veludo: sem desenho, só luz suave num canto e sombra no outro, como volume de pelúcia.
+  felpudo: 'radial-gradient(120% 90% at 22% 12%, rgba(255,255,255,.38), rgba(255,255,255,0) 58%), radial-gradient(110% 85% at 88% 105%, rgba(70,40,28,.16), rgba(70,40,28,0) 62%), '
 };
 
 export function estiloCapa(cor: string, textura: Textura = 'liso'): JSX.CSSProperties {

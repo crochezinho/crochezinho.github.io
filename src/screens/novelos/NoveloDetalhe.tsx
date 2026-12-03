@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Capa } from '../../components/Capa.tsx';
+import { corClara } from '../../app/capa.ts';
 import { useDadosCrono } from '../../app/dados.ts';
 import { href, ir, voltar } from '../../app/router.ts';
 import { CampoInteiro } from '../../components/Campos.tsx';
@@ -69,7 +70,7 @@ export function NoveloDetalhe({ id }: { id: string }) {
 
   return (
     <main class="detalhe anim-tela">
-      <Capa class="detalhe-faixa novelo" tag="div" cor={n.capaCor} textura={n.textura} fotoId={n.fotoId}>
+      <Capa class={'detalhe-faixa novelo' + (corClara(n.capaCor) ? ' faixa-clara' : '')} tag="div" cor={n.capaCor} textura={n.textura} fotoId={n.fotoId}>
         {n.fotoId && <button class="faixa-ver-foto" aria-label="Ver foto" onClick={() => setVendoFoto(true)} />}
         <button class="botao-voltar claro" aria-label="Voltar" onClick={() => voltar(href.novelos)}>
           <Icone nome="voltar" />

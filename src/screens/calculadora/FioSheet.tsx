@@ -432,7 +432,7 @@ function FioManual({
         Valor{porPeca}
       </label>
       <CampoDinheiro id="fm-valor" centavos={valor} aoMudar={setValor} rotulo={`Valor do fio${porPeca}`} />
-      <div class="ajuste-botoes" style={{ marginTop: 18 }}>
+      <div class="ajuste-botoes acao-final">
         {aoVoltar && (
           <button type="button" class="botao" onClick={aoVoltar}>
             Voltar
@@ -563,7 +563,7 @@ function NovoNovelo({ novelos, aoCancelar, aoCriar }: { novelos: Novelo[]; aoCan
       <p class="rotulo">Cor da capa</p>
       <SeletorCapa compacto cor={capa} aoMudarCor={setCapa} textura={textura} aoMudarTextura={setTextura} />
       {tentou && faltando.length > 0 && <p class="erro">Falta {faltando.join(', ').replace(/, ([^,]*)$/, ' e $1')}.</p>}
-      <div class="ajuste-botoes" style={{ marginTop: 18 }}>
+      <div class="ajuste-botoes acao-final">
         <button type="button" class="botao" onClick={aoCancelar}>
           Voltar
         </button>

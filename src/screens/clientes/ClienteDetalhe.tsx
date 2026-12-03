@@ -184,7 +184,7 @@ function FichaAberta({ aberta, aoFechar, chave, nome: nomeAtual, ficha }: PropsF
           placeholder="Cores preferidas, tamanho, se é presente…"
         />
 
-        <button type="submit" class="botao primario largo" style={{ marginTop: 18 }} disabled={!nome.trim()}>
+        <button type="submit" class="botao primario largo acao-final" disabled={!nome.trim()}>
           Salvar
         </button>
       </form>

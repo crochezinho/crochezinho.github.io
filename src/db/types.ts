@@ -107,6 +107,8 @@ export interface Arte extends Registro {
   nome: string;
   pagina: Pagina;
   criadoEm: number;
+  /** Modelo pronto: aparece em "Modelos" e vira uma arte nova ao ser usado. */
+  modelo?: boolean;
 }
 
 /** Item da biblioteca da marca (SVG). O arquivo fica guardado como as fotos. */

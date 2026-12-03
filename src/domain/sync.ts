@@ -1,7 +1,7 @@
 /** 4: gastos, modelos do catálogo, artes e biblioteca da marca. Um pacote 3 (sem essas listas) continua sendo lido. */
 export const VERSAO_PACOTE = 4;
 
-export const CONFIG_SINCRONIZADA = ['nome', 'valorHoraCentavos', 'margemPct', 'calc.comShopee', 'valorHora.conta', 'orcamento.estilo', 'marca.cores'];
+export const CONFIG_SINCRONIZADA = ['nome', 'valorHoraCentavos', 'margemPct', 'calc.comShopee', 'valorHora.conta', 'orcamento.estilo', 'orcamento.logo', 'marca.cores'];
 
 export const PREFIXO_EMBALAGEM = 'embalagem.';
 export const PREFIXO_CLIENTE = 'cliente.';

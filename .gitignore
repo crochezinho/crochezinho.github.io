@@ -3,3 +3,6 @@ dist/
 dev-dist/
 *.local
 .DS_Store
+
+# Arquivos da marca: nunca no repositório (ele é público). Suba pelo app (Estúdio → Marca).
+marca/

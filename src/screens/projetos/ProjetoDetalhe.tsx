@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Capa } from '../../components/Capa.tsx';
-import { corValida } from '../../app/capa.ts';
+import { corClara, corValida } from '../../app/capa.ts';
 import { useDadosCrono } from '../../app/dados.ts';
 import { diaCurto } from '../../app/datas.ts';
 import { useAgora } from '../../app/hooks.ts';
@@ -88,7 +88,7 @@ export function ProjetoDetalhe({ id }: { id: string }) {
   const concluido = projeto.status === 'concluido';
   const temSessao = dados.sessoes.some((s) => s.projetoId === projeto.id && !s.ajuste);
   const temTempo = totalDoProjeto(dados.sessoes, projeto.id, agora) > 0;
-  const novelo =(nid: string) => novelos.find((n) => n.id === nid);
+  const novelo = (nid: string) => novelos.find((n) => n.id === nid);
   const quantidade = projeto.quantidade ?? 1;
   const encomenda = ehEncomenda(projeto);
   const fase = etapa(projeto, dados.comTempo);
@@ -178,7 +178,7 @@ export function ProjetoDetalhe({ id }: { id: string }) {
   return (
     <main class="detalhe anim-tela">
       <Capa
-        class="detalhe-faixa"
+        class={'detalhe-faixa' + (corClara(projeto.capaCor) ? ' faixa-clara' : '')}
         tag="div"
         cor={projeto.capaCor}
         fotoId={projeto.fotoId}
@@ -291,7 +291,7 @@ export function ProjetoDetalhe({ id }: { id: string }) {
 
         <div class="secao-cabecalho">
           <h2 class="secao-titulo">Fios{quantidade > 1 ? ' por peça' : ''}</h2>
-          {!concluido && (
+          {!concluido && (projeto.fios.length > 0 || manuais.length > 0) && (
             <button class="link-pequeno" onClick={() => setFioEditando({ indice: null })}>
               adicionar
             </button>
@@ -327,8 +327,18 @@ export function ProjetoDetalhe({ id }: { id: string }) {
               </span>
             ))}
           </div>
+        ) : concluido ? (
+          <p class="texto-apagado">Nenhum fio registrado.</p>
         ) : (
-          <p class="texto-apagado">Nenhum fio ainda.</p>
+          <button class="cartao-acao vazio-tracejado" onClick={() => setFioEditando({ indice: null })}>
+            <span class="cartao-acao-icone">
+              <Icone nome="novelos" />
+            </span>
+            <span class="linha-projeto-texto">
+              <strong>Adicionar fio</strong>
+            </span>
+            <Icone nome="mais" tamanho={18} />
+          </button>
         )}
         {!concluido && <ResumoEstoque fios={projeto.fios} novelos={novelos} quantidade={quantidade} />}
 
@@ -597,7 +607,7 @@ function ReceitaAberta({ aberta, aoFechar, projeto }: { aberta: boolean; aoFecha
         onInput={(e) => setTexto(e.currentTarget.value)}
       />
       {invalido && <p class="erro">Isso não parece um link.</p>}
-      <button class="botao primario largo" style={{ marginTop: 16 }} disabled={!link} onClick={() => void salvar(link)}>
+      <button class="botao primario largo acao-final" disabled={!link} onClick={() => void salvar(link)}>
         Salvar link
       </button>
       {projeto.receitaUrl && (
@@ -705,7 +715,7 @@ function FazerDeNovoAberta({ aberta, aoFechar, projeto, novelos }: { aberta: boo
       ) : (
         <p class="texto-apagado">Este projeto não tem fios do estoque registrados.</p>
       )}
-      <button class="botao primario largo" style={{ marginTop: 18 }} disabled={criando} onClick={() => void criar()}>
+      <button class="botao primario largo acao-final" disabled={criando} onClick={() => void criar()}>
         Criar projeto
       </button>
     </Sheet>
@@ -806,10 +816,8 @@ function ConcluirAberta({
                   </button>
                 </div>
                 {!s.acabou && <DescontoEmbalagem tipo={n.tipo} embalagemG={emb} ligado={s.comEmbalagem} aoLigar={(v) => mudarSobra(i, { comEmbalagem: v })} />}
-                <p class="sobra-conta">
-                  {liquido === null ? (
-                    'Pese a sobra ou marque "acabou".'
-                  ) : (
+                {liquido !== null && (
+                  <p class="sobra-conta">
                     <>
                       {!s.acabou && s.comEmbalagem && emb > 0 && s.balanca !== null && `${contaDaEmbalagem(s.balanca, 1, emb)} = ${liquido} g · `}
                       usou <b>{Math.max(0, antes - liquido)} g</b>
@@ -818,8 +826,8 @@ function ConcluirAberta({
                       {u ? (liquido > 0 ? `fica ${liquido} g` : 'sai do estoque') : liquido > 0 ? `a sobra entra no estoque (${liquido} g)` : 'não sobrou nada'}
                       {liquido > antes ? ' · a sobra pesa mais que antes; confira' : ''}
                     </>
-                  )}
-                </p>
+                  </p>
+                )}
               </div>
             );
           })}
@@ -865,7 +873,7 @@ function ConcluirAberta({
         removidos === 0 && <p class="texto-apagado">Nenhum fio registrado neste projeto.</p>
       )}
       {faltaPesar && <p class="texto-apagado">Pese a sobra de cada novelo (ou marque "acabou") para concluir.</p>}
-      <button class="botao primario largo" style={{ marginTop: 18 }} disabled={faltaPesar} onClick={() => void concluir()}>
+      <button class="botao primario largo acao-final" disabled={faltaPesar} onClick={() => void concluir()}>
         {encomenda ? 'Marcar como pronta' : 'Concluir projeto'}
       </button>
     </Sheet>
@@ -906,7 +914,7 @@ function ReabrirAberta({ aberta, aoFechar, projeto, novelos }: { aberta: boolean
           de novo.
         </p>
       )}
-      <button class="botao primario largo" style={{ marginTop: 18 }} onClick={() => void reabrir()}>
+      <button class="botao primario largo acao-final" onClick={() => void reabrir()}>
         Reabrir projeto
       </button>
     </Sheet>

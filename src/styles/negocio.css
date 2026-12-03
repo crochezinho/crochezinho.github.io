@@ -87,7 +87,7 @@
 /* ---------- Início: cartão do mês ---------- */
 .cartao-mes {
   width: 100%;
-  margin-top: 16px;
+  margin-top: var(--espaco-cartoes);
   padding: 16px 18px;
   display: grid;
   gap: 12px;
@@ -250,7 +250,10 @@
   color: var(--fazendo-fg);
 }
 .financeiro-abas {
-  margin: 18px 0 16px;
+  margin: var(--espaco-acao) 0 16px;
+}
+.financeiro-abas + section > .secao-titulo:first-child {
+  margin-top: 0;
 }
 .linha-venda-partes .abaixo dd,
 .linha-campo.abaixo .linha-valor {

@@ -162,7 +162,7 @@ button.chip-fio {
 }
 
 .mais-detalhes {
-  margin-top: 22px;
+  margin-top: var(--espaco-cartoes);
   padding: 4px 16px 16px;
   border-radius: var(--raio-m);
   background: var(--superficie);
@@ -329,7 +329,7 @@ button.chip-fio {
   opacity: 0.3;
 }
 .combinar-adicionar {
-  margin-top: 22px;
+  margin-top: var(--espaco-acao);
 }
 .combinar-busca {
   margin: 14px 0 4px;

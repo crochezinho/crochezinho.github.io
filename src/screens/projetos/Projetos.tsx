@@ -65,17 +65,13 @@ export function Projetos() {
             .filter(Boolean)
             .join(' · ')}
         </small>
+        {etapa(p, comTempo) === 'entregue' && p.entregueEm ? (
+          <span class="selo-prazo entregue">entregue {diaCurto(p.entregueEm)}</span>
+        ) : (
+          (p.status === 'fazendo' || p.cliente || p.entregaEm) && <SeloPrazo entregaEm={p.entregaEm} agora={agora} />
+        )}
       </span>
-      {(valorDaLinha(p) || p.entregaEm || p.entregueEm) && (
-        <span class="linha-projeto-lado">
-          {valorDaLinha(p)}
-          {etapa(p, comTempo) === 'entregue' && p.entregueEm ? (
-            <span class="selo-prazo entregue">entregue {diaCurto(p.entregueEm)}</span>
-          ) : (
-            (p.status === 'fazendo' || p.cliente || p.entregaEm) && <SeloPrazo entregaEm={p.entregaEm} agora={agora} />
-          )}
-        </span>
-      )}
+      {valorDaLinha(p)}
     </li>
   );
 
@@ -166,7 +162,7 @@ export function Projetos() {
               <>
                 {enc.fazendo.length > 0 && (
                   <>
-                    <h2 class="secao-titulo" style={{ marginTop: 0 }}>
+                    <h2 class="secao-titulo">
                       Fazendo
                     </h2>
                     <ul class="lista">{enc.fazendo.map(linha)}</ul>
@@ -174,7 +170,7 @@ export function Projetos() {
                 )}
                 {enc.fila.length > 0 && (
                   <>
-                    <h2 class="secao-titulo" style={enc.fazendo.length ? undefined : { marginTop: 0 }}>
+                    <h2 class="secao-titulo">
                       Na fila
                     </h2>
                     <ul class="lista">{enc.fila.map(linha)}</ul>
@@ -204,7 +200,7 @@ export function Projetos() {
               )}
               {fazendo.length > 0 && (
                 <>
-                  <h2 class="secao-titulo" style={{ marginTop: 0 }}>
+                  <h2 class="secao-titulo">
                     Em andamento
                   </h2>
                   <ul class="lista">{fazendo.map(linha)}</ul>
@@ -212,7 +208,7 @@ export function Projetos() {
               )}
               {fila.length > 0 && (
                 <>
-                  <h2 class="secao-titulo" style={fazendo.length ? undefined : { marginTop: 0 }}>
+                  <h2 class="secao-titulo">
                     Na fila
                   </h2>
                   <ul class="lista">{fila.map(linha)}</ul>

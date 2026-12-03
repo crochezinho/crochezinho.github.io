@@ -150,7 +150,7 @@ function VendaAberta({ aberta, aoFechar, projeto, regras, minutos, materialCenta
         </div>
       )}
 
-      <button class="botao primario largo" style={{ marginTop: 16 }} disabled={entregar && v.valorCentavos <= 0} onClick={() => void salvar()}>
+      <button class="botao primario largo acao-final" disabled={entregar && v.valorCentavos <= 0} onClick={() => void salvar()}>
         {entregar ? 'Salvar e entregar' : 'Salvar'}
       </button>
     </Sheet>

@@ -28,7 +28,7 @@
   text-transform: uppercase;
 }
 .secao-titulo {
-  margin: 28px 0 10px;
+  margin: var(--espaco-secao) 0 var(--espaco-titulo);
   font: 800 12px/1 var(--fonte-texto);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -48,7 +48,7 @@
 
 .cabecalho,
 .cabecalho-inicio {
-  margin-bottom: 20px;
+  margin-bottom: var(--espaco-cabecalho);
 }
 .cabecalho {
   display: flex;
@@ -208,6 +208,9 @@
 .linha-projeto-texto small {
   color: var(--texto-apagado);
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .capa {
   flex-shrink: 0;
@@ -248,6 +251,10 @@
 .cartao-vazio p {
   color: var(--texto-apagado);
   margin: 6px 0 18px;
+}
+.vazio h2 + .botao,
+.cartao-vazio h2 + .botao {
+  margin-top: 18px;
 }
 
 .cartao-crono {
@@ -302,7 +309,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: var(--espaco-cartoes);
 }
 .stats-3 {
   grid-template-columns: 1fr 1fr 1fr;
@@ -381,10 +388,11 @@
   background: var(--toggle-off);
 }
 .sheet-titulo {
+  margin-bottom: 14px;
   font-size: 21px;
 }
 .sheet-sub {
-  margin: 4px 0 14px;
+  margin: -10px 0 14px;
   color: var(--texto-2);
   font-size: 14px;
 }
@@ -400,14 +408,15 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  max-width: calc(100% - 2 * var(--gutter));
+  width: max-content;
+  max-width: min(520px, calc(100% - 2 * var(--gutter)));
   padding: 12px 18px;
-  border-radius: var(--raio-pill);
+  border-radius: 22px;
   background: var(--texto);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.3;
   box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.5);
   animation: toastin 0.25s;
   transform: translateX(-50%);
@@ -419,7 +428,13 @@ body:has(.sheet-fundo) .toast {
   bottom: auto;
   top: calc(16px + env(safe-area-inset-top));
 }
+.toast > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .toast-acao {
+  flex-shrink: 0;
+  white-space: nowrap;
   min-height: 0;
   color: var(--crono-destaque);
   font-weight: 800;
@@ -609,6 +624,16 @@ body:has(.sheet-fundo) .toast {
 }
 .caixa-parou .botao {
   margin-top: 12px;
+}
+
+.acao-final {
+  margin-top: var(--espaco-acao);
+}
+.sheet .acao-final {
+  margin-top: var(--espaco-acao-folha);
+}
+.botao-seguinte {
+  margin-top: var(--espaco-cartoes);
 }
 
 .dica-campo {

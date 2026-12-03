@@ -536,7 +536,6 @@ export function Calculadora({ projetoIdRota }: { projetoIdRota: string | null })
         <div class="linha-campo">
           <div class="linha-campo-texto">
             <strong>Lucro</strong>
-            <small>aplicado sobre fios + trabalho + outros</small>
             <Padrao
               ehPadrao={r.margemPct === padroes!.margemPct}
               aoSalvar={() => {
@@ -714,7 +713,7 @@ function CriarProjetoAberta({
           Nome do projeto
         </label>
         <input id="cp-nome" class="campo" value={nome} onInput={(e) => setNome(e.currentTarget.value)} placeholder="ex: Urso Theo (encomenda)" />
-        <button type="submit" class="botao primario largo" style={{ marginTop: 16 }}>
+        <button type="submit" class="botao primario largo acao-final">
           Criar projeto
         </button>
       </form>

@@ -3,7 +3,7 @@ import { href, voltar } from '../../app/router.ts';
 import { Icone, type NomeIcone } from '../../components/Icone.tsx';
 import { toast } from '../../components/toast.tsx';
 import { useLive } from '../../db/hooks.ts';
-import { lerArte, lerCoresDaMarca, listarRecursos, renomearArte, salvarPagina } from '../../db/estudio.ts';
+import { lerArte, lerCoresDaMarca, listarRecursos, renomearArte, salvarComoModelo, salvarPagina } from '../../db/estudio.ts';
 import type { Arte } from '../../db/types.ts';
 import { comIdsNovos } from '../../estudio/formatos.ts';
 import { caixaGirada, zoomParaCaber } from '../../estudio/geometria.ts';
@@ -129,6 +129,7 @@ function EditorAberto({ arte }: { arte: Arte }) {
     const achar = (x: string) => paginaRef.current.elementos.find((e) => e.id === x);
     return {
       pagina,
+      nomeDaArte: nome,
       sel,
       selecionado: pagina.elementos.find((e) => e.id === sel) ?? null,
       imagens,
@@ -222,7 +223,7 @@ function EditorAberto({ arte }: { arte: Arte }) {
       podeDesfazer: hist.passado.length > 0,
       podeRefazer: hist.futuro.length > 0
     };
-  }, [pagina, sel, imagens, recursos, coresMarca, editandoTexto, hist]);
+  }, [pagina, nome, sel, imagens, recursos, coresMarca, editandoTexto, hist]);
 
   const apiRef = useRef(api);
   apiRef.current = api;
@@ -337,6 +338,7 @@ function EditorAberto({ arte }: { arte: Arte }) {
             onBlur={salvarNome}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           />
+          {arte.modelo && <span class="chip-modelo">modelo</span>}
           <div class="editor-topo-acoes">
             <button class="editor-botao" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled={!api.podeDesfazer} onClick={api.desfazer}>
               <Icone nome="desfazer" />
@@ -367,6 +369,16 @@ function EditorAberto({ arte }: { arte: Arte }) {
                   </button>
                   <button role="menuitem" onClick={() => void exportar('image/jpeg')}>
                     JPG <small>arquivo menor</small>
+                  </button>
+                  <button
+                    role="menuitem"
+                    onClick={async () => {
+                      setMenuExportar(false);
+                      await salvarComoModelo(nome, paginaRef.current);
+                      toast('Salvo nos modelos');
+                    }}
+                  >
+                    Salvar como modelo
                   </button>
                   {podeCompartilhar && (
                     <button role="menuitem" onClick={() => void exportar('image/png', true)}>

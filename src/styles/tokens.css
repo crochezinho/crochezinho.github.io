@@ -43,6 +43,13 @@
   --sombra-rosa: 0 12px 26px -12px rgba(176, 110, 106, 0.6);
 
   --gutter: 20px;
+  /* Ritmo vertical: cabeçalho → conteúdo, cartões empilhados, seções e o botão que fecha a tela/folha. */
+  --espaco-cabecalho: 20px;
+  --espaco-cartoes: 12px;
+  --espaco-secao: 28px;
+  --espaco-titulo: 10px;
+  --espaco-acao: 24px;
+  --espaco-acao-folha: 20px;
   --toque-min: 44px;
   --nav-altura: 64px;
 }

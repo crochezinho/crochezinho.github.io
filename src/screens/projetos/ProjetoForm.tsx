@@ -172,7 +172,7 @@ export function ProjetoForm({ id, cliente: clienteInicial, modeloId }: { id: str
         <p class="rotulo">Capa</p>
         <SeletorCapa cor={campos.capaCor} aoMudarCor={(c) => mudar({ capaCor: c })} fotoId={campos.fotoId} aoMudarFoto={(f) => mudar({ fotoId: f })} />
 
-        <button type="submit" class="botao primario largo" style={{ marginTop: 28 }}>
+        <button type="submit" class="botao primario largo acao-final">
           {id ? 'Salvar alterações' : 'Criar projeto'}
         </button>
       </form>

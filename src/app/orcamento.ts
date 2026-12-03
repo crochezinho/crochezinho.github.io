@@ -1,4 +1,3 @@
-import logoSvg from '../assets/sinint-amigurumis.svg?raw';
 import { brl } from '../domain/preco.ts';
 
 export interface DadosOrcamento {
@@ -26,17 +25,21 @@ const COR = {
 const FONTE = 'Quicksand, Nunito, sans-serif';
 const L = 1080;
 
-/** Tamanho do arquivo e caixa do desenho dentro dele, em unidades do SVG. */
-const LOGO = { largura: 575, altura: 230, x: 94.77, y: 26.72, w: 385.06, escala: 0.82 };
+/** Espaço do logo no topo da imagem. O logo vem da biblioteca da marca (dados), nunca do código. */
+const LOGO = { largura: 471.5, altura: 188.6, deslocamento: 25.9 };
 
-async function abrirLogo(): Promise<HTMLImageElement | null> {
+async function abrirLogo(arquivo: Blob | null): Promise<HTMLImageElement | null> {
+  if (!arquivo) return null;
+  const url = URL.createObjectURL(arquivo);
   try {
     const img = new Image();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(logoSvg)}`;
+    img.src = url;
     await img.decode();
     return img;
   } catch {
     return null;
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
 
@@ -173,7 +176,7 @@ function linhaDoCartao(ctx: CanvasRenderingContext2D, n: number, l: LinhaArrumad
   ctx.setLineDash([]);
 }
 
-export async function desenharOrcamento(d: DadosOrcamento): Promise<Blob> {
+export async function desenharOrcamento(d: DadosOrcamento, arquivoDoLogo: Blob | null = null): Promise<Blob> {
   await carregarFontes();
   const tela = document.createElement('canvas');
   tela.width = L;
@@ -195,22 +198,27 @@ export async function desenharOrcamento(d: DadosOrcamento): Promise<Blob> {
 
   const linhas = brutas.map((l) => arrumar(ctx, l));
 
-  // Do topo do "Sinint" ao fim do cartão, centralizado na imagem.
+  // Marca: o logo escolhido na biblioteca da marca, centralizado no espaço do topo.
+  const logo = await abrirLogo(arquivoDoLogo);
+
+  // Do topo do logo (ou do título, sem logo) ao fim do cartão, centralizado na imagem.
+  const cabeca = logo ? 248 : 72;
   const alturaCartao = 24 + linhas.reduce((s, l) => s + l.altura, 0) + 40 + 112 + 48;
-  const altura = 248 + alturaCartao;
+  const altura = cabeca + alturaCartao;
   const topo = Math.round((L - altura) / 2) + 8;
 
-  // Marca: o logo "Sinint amigurumis" em duas linhas, versão clara.
-  const logo = await abrirLogo();
-  const yMarca = topo + 78;
   if (logo) {
-    const k = LOGO.escala;
-    ctx.drawImage(logo, L / 2 - (LOGO.x + LOGO.w / 2) * k, topo - 4 - LOGO.y * k, LOGO.largura * k, LOGO.altura * k);
+    const iw = logo.naturalWidth || logo.width;
+    const ih = logo.naturalHeight || logo.height;
+    const s = Math.min(LOGO.largura / iw, LOGO.altura / ih);
+    const w = iw * s;
+    const h = ih * s;
+    ctx.drawImage(logo, L / 2 - w / 2, topo - LOGO.deslocamento + (LOGO.altura - h) / 2, w, h);
   }
 
   ctx.fillStyle = COR.creme;
   ctx.font = `700 22px ${FONTE}`;
-  const yTitulo = yMarca + 108;
+  const yTitulo = topo + cabeca - 62;
   const larguraTitulo = espacado(ctx, 'ORÇAMENTO', L / 2, yTitulo, 9);
   const xBarra = L / 2 - larguraTitulo / 2 - 24;
   ctx.fillStyle = COR.verde;
@@ -221,7 +229,7 @@ export async function desenharOrcamento(d: DadosOrcamento): Promise<Blob> {
   ctx.fill();
 
   // Cartão
-  const yCartao = topo + 248;
+  const yCartao = topo + cabeca;
   ctx.fillStyle = COR.creme;
   arredondado(ctx, X_CARTAO, yCartao, L - 2 * X_CARTAO, alturaCartao, 40);
   ctx.fill();

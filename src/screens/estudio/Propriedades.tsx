@@ -72,7 +72,7 @@ export function CampoCor({ rotulo, cor, aoMudar, nenhuma }: { rotulo: string; co
         <input
           class="prop-hex"
           value={hex}
-          placeholder={nenhuma ?? '#000000'}
+          placeholder="#000000"
           aria-label={`${rotulo} em hexadecimal`}
           onInput={(e) => {
             const v = e.currentTarget.value.trim();

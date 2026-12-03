@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { corValida } from '../../app/capa.ts';
+import { corClara, corValida } from '../../app/capa.ts';
 import { feitosDosProjetos } from '../../app/catalogo.ts';
 import { useDadosCrono } from '../../app/dados.ts';
 import { diaCurto } from '../../app/datas.ts';
@@ -56,7 +56,7 @@ export function ModeloDetalhe({ id }: { id: string }) {
   return (
     <main class="detalhe anim-tela">
       <Capa
-        class="detalhe-faixa"
+        class={'detalhe-faixa' + (corClara(modelo.capaCor) ? ' faixa-clara' : '')}
         tag="div"
         cor={modelo.capaCor}
         fotoId={modelo.fotoId}

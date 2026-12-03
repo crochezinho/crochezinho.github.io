@@ -3,13 +3,13 @@ import { useFotoUrl } from '../../app/foto.ts';
 import { Icone } from '../../components/Icone.tsx';
 import { toast } from '../../components/toast.tsx';
 import { useLive } from '../../db/hooks.ts';
-import { adicionarSvg, excluirRecurso, guardarImagemArte, restaurarRecurso, salvarCoresDaMarca } from '../../db/estudio.ts';
+import { adicionarSvg, copiarPagina, excluirRecurso, guardarImagemArte, listarModelosDeArte, restaurarRecurso, salvarCoresDaMarca, salvarComoModelo } from '../../db/estudio.ts';
 import { listarModelos } from '../../db/negocio.ts';
 import { listarProjetos } from '../../db/repo.ts';
 import type { Recurso } from '../../db/types.ts';
 import { NOME_FORMA, NOME_TIPO, novaForma, novaImagem, novoSvg, novoTexto, type PresetTexto } from '../../estudio/formatos.ts';
 import { carregarImagem, larguraMedida } from '../../estudio/render.ts';
-import { MODELOS_PRONTOS, paginaDoModelo } from '../../estudio/modelosProntos.ts';
+import { Miniatura } from './Miniatura.tsx';
 import type { Elemento, Forma } from '../../estudio/tipos.ts';
 import { useEditor } from './api.ts';
 
@@ -216,27 +216,40 @@ export function PainelImagens() {
 
 export function PainelModelos() {
   const api = useEditor();
+  const modelos = useLive(listarModelosDeArte) ?? [];
   return (
     <div class="painel">
-      <Titulo>Modelos prontos</Titulo>
-      {MODELOS_PRONTOS.length === 0 ? (
-        <p class="painel-vazio">Nenhum modelo pronto ainda.</p>
+      <Titulo>Seus modelos</Titulo>
+      <button
+        class="botao largo"
+        disabled={!api.pagina.elementos.length}
+        onClick={async () => {
+          await salvarComoModelo(api.nomeDaArte, api.pagina);
+          toast('Salvo nos modelos');
+        }}
+      >
+        <Icone nome="catalogo" tamanho={18} />
+        Salvar como modelo
+      </button>
+      {modelos.length === 0 ? (
+        <p class="painel-vazio">Nenhum modelo ainda.</p>
       ) : (
-        <div class="painel-lista">
-          {MODELOS_PRONTOS.map((m) => (
+        <div class="painel-modelos">
+          {modelos.map((m) => (
             <button
               key={m.id}
               class="painel-modelo"
+              title={m.nome}
               onClick={() => {
-                api.definir(paginaDoModelo(m));
+                api.definir(copiarPagina(m.pagina));
                 api.selecionar(null);
                 toast(`${m.nome} aplicado`, { rotulo: 'Desfazer', fazer: api.desfazer });
               }}
             >
+              <span class="painel-modelo-previa">
+                <Miniatura pagina={m.pagina} largura={110} />
+              </span>
               <strong>{m.nome}</strong>
-              <small>
-                {m.pagina.largura} × {m.pagina.altura}
-              </small>
             </button>
           ))}
         </div>

@@ -152,11 +152,11 @@ function Formulario({ gasto, aoFechar }: { gasto: Gasto | null; aoFechar: () => 
 
       {erro && <p class="erro">{erro}</p>}
 
-      <button type="submit" class="botao primario largo" style={{ marginTop: 20 }}>
+      <button type="submit" class="botao primario largo acao-final">
         Salvar
       </button>
       {gasto && (
-        <button type="button" class="botao perigo largo" style={{ marginTop: 10 }} onClick={() => void apagar()}>
+        <button type="button" class="botao perigo largo botao-seguinte" onClick={() => void apagar()}>
           Apagar gasto
         </button>
       )}

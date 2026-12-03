@@ -316,7 +316,7 @@ export function NoveloForm({ id }: { id: string | null }) {
         </details>
 
         {tentou && !valido && <p class="erro">Falta {faltando.join(', ').replace(/, ([^,]*)$/, ' e $1')}.</p>}
-        <button type="submit" class="botao primario largo" style={{ marginTop: 24 }}>
+        <button type="submit" class="botao primario largo acao-final">
           {id ? 'Salvar alterações' : 'Salvar novelo'}
         </button>
       </form>

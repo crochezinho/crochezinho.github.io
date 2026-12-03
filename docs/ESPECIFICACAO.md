@@ -194,7 +194,7 @@ Abrir o cálculo de um projeto sempre mostra o Preço. O que foi digitado em Sho
 - Seletor do próprio app (não o do celular): paleta de 36 tons de fio + ajuste fino de tom, intensidade e claridade.
   Nos novelos a paleta fica sempre à vista (faixa que rola de lado) e a cor é obrigatória; sem escolher, não salva.
   Fios claros ganham um contorno fino nas capas pequenas.
-- Texturas dos novelos: **brilho** = estrelinhas e pontinhos de glitter; **felpudo** = bolinhas macias de pelúcia.
+- Texturas dos novelos: **brilho** = estrelinhas e pontinhos de glitter; **felpudo** = veludo: sem desenho, só uma luz suave num canto e sombra no outro (gradiente).
   Desenhos gerados por `scripts/gerar-texturas.py`.
 
 ### Configurações (aba Mais)
@@ -264,6 +264,12 @@ Abrir o cálculo de um projeto sempre mostra o Preço. O que foi digitado em Sho
   Sem corte: guardadas com o lado maior em até 1400 px. **GIF** entra como está (até 8 MB) e continua animado. Tocar abre a galeria (setas, deslizar, "Tirar esta foto"
   com "Desfazer"). Sincronizadas como as outras fotos (`fotos/<id>.jpg`); `Projeto.fotosRef`.
 
+### Marca fora do código
+- O repositório do código é público: nada da marca entra nele (pasta `marca/` está no `.gitignore`).
+  Logos, SVGs e modelos ficam nos dados (biblioteca da marca, artes), que vão para o repositório privado.
+- Imagem do orçamento: o logo vem da biblioteca da marca, escolhido na própria tela ("Logo": um dos SVGs,
+  "Sem logo" ou "Enviar SVG"); config `orcamento.logo`, sincronizada. Sem escolha, usa o primeiro da biblioteca.
+
 ### Estúdio (`#/estudio`, editor em `#/estudio/<id>`)
 - Editor de artes no estilo Canva, pensado para o computador (funciona no celular com as ferramentas embaixo).
   Entrada pela aba Mais → Criar → Estúdio / Nova arte.
@@ -281,8 +287,14 @@ Abrir o cálculo de um projeto sempre mostra o Preço. O que foi digitado em Sho
   tamanho e fundo da página.
 - Desfazer/refazer (até 100 passos), atalhos (Ctrl+Z, Ctrl+Shift+Z, Ctrl+D, Ctrl+C/V, setas, Delete, [ ], Enter).
 - Salva sozinho. Exporta PNG ou JPG no tamanho real (o mesmo desenho da tela) ou compartilha no celular.
-- **Modelos prontos**: `src/estudio/modelosProntos.ts` (`MODELOS_PRONTOS`, vazio por enquanto). Cada modelo é uma
-  página comum; ao usar, vira uma arte nova toda editável.
+- **Modelos**: são dados, nunca código (vão ter coisas da marca e o repositório do código é público). Um modelo é
+  uma arte marcada como modelo (`Arte.modelo`), guardada e sincronizada como as outras. "Salvar como modelo" no
+  editor (menu Exportar e aba Modelos) ou nas opções da arte; usar um modelo cria uma arte nova toda editável,
+  e o modelo continua igual. Na aba Modelos do editor, tocar num modelo troca a página (com desfazer).
+- **Arquivo de modelos** (`.crochezinho-modelo.json`, `src/estudio/pacoteModelos.ts`): um ou vários modelos com as
+  imagens e os SVGs da marca dentro do próprio arquivo. Estúdio → Modelos → "importar" / "exportar todos" ou
+  "Exportar arquivo do modelo" nas opções. Ao importar, as imagens e os SVGs são guardados de novo e entram na
+  biblioteca da marca.
 - Dados: tabelas `artes` (nome + página com os elementos) e `recursos` (SVGs da marca); config `marca.cores`.
   Imagens e SVGs ficam como as fotos (`fotos/<id>.jpg` no GitHub; o tipo real é lido pelos primeiros bytes).
 

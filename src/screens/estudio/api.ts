@@ -10,6 +10,7 @@ export type Alinhar = 'esquerda' | 'centro' | 'direita' | 'topo' | 'meio' | 'bas
 /** O que as partes do editor podem fazer com a arte aberta. */
 export interface ApiEditor {
   pagina: Pagina;
+  nomeDaArte: string;
   sel: string | null;
   selecionado: Elemento | null;
   imagens: Imagens;

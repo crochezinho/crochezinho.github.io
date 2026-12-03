@@ -123,7 +123,7 @@ export function Financeiro({ mes: mesRota, aba, novoGasto }: { mes: string | nul
           </span>
           <span class="linha-valor">{totalGastos > 0 ? `− ${brl(totalGastos)}` : brl(0)}</span>
         </button>
-        <div class={'linha-campo linha-total' + (sobraMaterial < 0 ? ' negativo' : ' positivo')}>
+        <div class={'linha-campo linha-total' + (sobraMaterial < 0 ? ' negativo' : sobraMaterial > 0 ? ' positivo' : '')}>
           <span class="linha-campo-texto">
             <strong>{sobraMaterial < 0 ? 'Gastou além do material' : 'Sobrou de material'}</strong>
           </span>
